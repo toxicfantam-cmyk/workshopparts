@@ -5,6 +5,7 @@ import { useAuth } from '../context/AuthContext';
 import { useNotification } from '../context/NotificationContext';
 import { Button } from '../components/common/Button';
 import { Badge } from '../components/common/Badge';
+import { FluidTabs } from '../components/common/FluidTabs';
 import { Modal } from '../components/common/Modal';
 import { LoadingSkeleton } from '../components/common/LoadingSkeleton';
 import { EmptyState } from '../components/common/EmptyState';
@@ -178,27 +179,30 @@ export const Inventory = () => {
         )}
       </div>
 
-      <div className="flex flex-col sm:flex-row gap-3">
-        <select
-          aria-label="Filter by movement type"
+      {/* Liquid Movement Type Filter Bar */}
+      <div className="overflow-x-auto pb-1">
+        <FluidTabs
           value={selectedType}
-          onChange={(e) => setSelectedType(e.target.value)}
-          className="wp-input sm:w-64"
-        >
-          <option value="all">All movement types</option>
-          <option value="RECEIVED">Stock received</option>
-          <option value="ISSUED">Stock issued</option>
-          <option value="RESERVED">Reserved for jobs</option>
-          <option value="RELEASED">Released from jobs</option>
-          <option value="ADJUSTMENT_INCREASE">Adjustment increase</option>
-          <option value="ADJUSTMENT_DECREASE">Adjustment decrease</option>
-        </select>
+          onChange={setSelectedType}
+          ariaLabel="Filter movements by type"
+          items={[
+            { id: 'all', label: 'All types' },
+            { id: 'RECEIVED', label: 'Received' },
+            { id: 'ISSUED', label: 'Issued' },
+            { id: 'RESERVED', label: 'Reserved' },
+            { id: 'RELEASED', label: 'Released' },
+            { id: 'ADJUSTMENT_INCREASE', label: 'Adj +' },
+            { id: 'ADJUSTMENT_DECREASE', label: 'Adj -' },
+          ]}
+        />
+      </div>
 
+      <div className="wp-glass-bar p-3 flex flex-col sm:flex-row items-center gap-3">
         <select
           aria-label="Filter by part"
           value={selectedPart}
           onChange={(e) => setSelectedPart(e.target.value)}
-          className="wp-input sm:w-80"
+          className="wp-input sm:w-96"
         >
           <option value="all">All spare parts</option>
           {parts.map((p) => (
@@ -207,6 +211,9 @@ export const Inventory = () => {
             </option>
           ))}
         </select>
+        <span className="text-[12.5px] text-ink-muted sm:ml-auto tabular-nums">
+          {pagination ? `${pagination.total} recorded transactions` : ''}
+        </span>
       </div>
 
       <div className="wp-panel overflow-hidden">

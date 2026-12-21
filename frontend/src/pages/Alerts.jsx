@@ -5,6 +5,7 @@ import { useAuth } from '../context/AuthContext';
 import { useNotification } from '../context/NotificationContext';
 import { Button } from '../components/common/Button';
 import { Badge } from '../components/common/Badge';
+import { FluidTabs } from '../components/common/FluidTabs';
 import { LoadingSkeleton } from '../components/common/LoadingSkeleton';
 import { getPartCategoryImage } from '../utils/formatters';
 
@@ -115,31 +116,19 @@ export const Alerts = ({ onNavigate, onTriggerPO }) => {
         </button>
       </div>
 
-      {/* Filter Tabs */}
-      <div className="flex items-center gap-1 overflow-x-auto border-b border-rule">
-        {[
-          { id: 'all', label: `All alerts (${totalAlerts})` },
-          { id: 'out', label: `Out of stock (${outOfStockCount})` },
-          { id: 'low', label: `Low stock (${lowStockCount})` },
-          { id: 'jobs', label: `Blocked jobs (${waitingJobsCount})` },
-        ].map((tab) => {
-          const active = activeFilter === tab.id;
-          return (
-            <button
-              type="button"
-              key={tab.id}
-              onClick={() => setActiveFilter(tab.id)}
-              className={`relative px-3.5 py-2.5 text-[13px] whitespace-nowrap transition-colors duration-[120ms] ${
-                active ? 'text-ink font-medium' : 'text-ink-muted hover:text-ink'
-              }`}
-            >
-              {tab.label}
-              {active && (
-                <span className="absolute left-0 right-0 bottom-0 h-[2px] bg-accent" aria-hidden="true" />
-              )}
-            </button>
-          );
-        })}
+      {/* Liquid Alert Filter Bar */}
+      <div className="overflow-x-auto pb-1">
+        <FluidTabs
+          value={activeFilter}
+          onChange={setActiveFilter}
+          ariaLabel="Filter alerts"
+          items={[
+            { id: 'all', label: 'All alerts', count: totalAlerts },
+            { id: 'out', label: 'Out of stock', count: outOfStockCount },
+            { id: 'low', label: 'Low stock', count: lowStockCount },
+            { id: 'jobs', label: 'Blocked jobs', count: waitingJobsCount },
+          ]}
+        />
       </div>
 
       {/* Waiting Jobs Section */}

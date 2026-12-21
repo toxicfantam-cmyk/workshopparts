@@ -4,6 +4,7 @@ import { reportsAPI, partsAPI } from '../services/api';
 import { useNotification } from '../context/NotificationContext';
 import { Button } from '../components/common/Button';
 import { Badge } from '../components/common/Badge';
+import { FluidTabs } from '../components/common/FluidTabs';
 import { LoadingSkeleton } from '../components/common/LoadingSkeleton';
 import { exportToCSV } from '../utils/exportCsv';
 import { formatCurrency, formatDate } from '../utils/formatters';
@@ -131,31 +132,19 @@ export const Reports = () => {
         </Button>
       </div>
 
-      {/* Tabs */}
-      <div className="flex items-center gap-1 overflow-x-auto border-b border-rule">
-        {[
-          { id: 'valuation', label: 'Inventory valuation' },
-          { id: 'consumption', label: 'Parts consumption' },
-          { id: 'waiting_jobs', label: 'Delayed jobs' },
-          { id: 'spending', label: 'Procurement spending' },
-        ].map((tab) => {
-          const active = activeReportTab === tab.id;
-          return (
-            <button
-              type="button"
-              key={tab.id}
-              onClick={() => setActiveReportTab(tab.id)}
-              className={`relative px-3.5 py-2.5 text-[13px] whitespace-nowrap transition-colors duration-[120ms] ${
-                active ? 'text-ink font-medium' : 'text-ink-muted hover:text-ink'
-              }`}
-            >
-              {tab.label}
-              {active && (
-                <span className="absolute left-0 right-0 bottom-0 h-[2px] bg-accent" aria-hidden="true" />
-              )}
-            </button>
-          );
-        })}
+      {/* Liquid Report Tabs */}
+      <div className="overflow-x-auto pb-1">
+        <FluidTabs
+          value={activeReportTab}
+          onChange={setActiveReportTab}
+          ariaLabel="Choose report"
+          items={[
+            { id: 'valuation', label: 'Inventory valuation' },
+            { id: 'consumption', label: 'Parts consumption' },
+            { id: 'waiting_jobs', label: 'Delayed jobs' },
+            { id: 'spending', label: 'Procurement spending' },
+          ]}
+        />
       </div>
 
       {activeReportTab === 'valuation' && (

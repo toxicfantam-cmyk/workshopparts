@@ -102,6 +102,7 @@ export const reportsAPI = {
 export const systemAPI = {
   resetDatabase: () => api.post('/seed/reset'),
   healthCheck: () => api.get('/health'),
+  getInfo: () => api.get('/system/info'),
 };
 
 export default api;

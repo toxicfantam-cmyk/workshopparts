@@ -13,6 +13,7 @@ import { useAuth } from '../context/AuthContext';
 import { useNotification } from '../context/NotificationContext';
 import { Button } from '../components/common/Button';
 import { Badge } from '../components/common/Badge';
+import { FluidTabs } from '../components/common/FluidTabs';
 import { Modal } from '../components/common/Modal';
 import { EmptyState } from '../components/common/EmptyState';
 import { LoadingSkeleton } from '../components/common/LoadingSkeleton';
@@ -319,37 +320,25 @@ export const PurchaseRequests = ({ initialCreateData, onClearInitialCreate }) =>
         )}
       </div>
 
-      {/* Status Tabs */}
-      <div className="flex items-center gap-1 overflow-x-auto border-b border-rule">
-        {[
-          { id: 'all', label: 'All orders' },
-          { id: 'Pending Approval', label: 'Pending approval' },
-          { id: 'Approved', label: 'Approved' },
-          { id: 'Ordered', label: 'Ordered' },
-          { id: 'Partially Received', label: 'Partially received' },
-          { id: 'Received', label: 'Received' },
-        ].map((tab) => {
-          const active = statusFilter === tab.id;
-          return (
-            <button
-              type="button"
-              key={tab.id}
-              onClick={() => setStatusFilter(tab.id)}
-              className={`relative px-3.5 py-2.5 text-[13px] whitespace-nowrap transition-colors duration-[120ms] ${
-                active ? 'text-ink font-medium' : 'text-ink-muted hover:text-ink'
-              }`}
-            >
-              {tab.label}
-              {active && (
-                <span className="absolute left-0 right-0 bottom-0 h-[2px] bg-accent" aria-hidden="true" />
-              )}
-            </button>
-          );
-        })}
+      {/* Liquid Status Filter Bar */}
+      <div className="overflow-x-auto pb-1">
+        <FluidTabs
+          value={statusFilter}
+          onChange={setStatusFilter}
+          ariaLabel="Filter purchase requests by status"
+          items={[
+            { id: 'all', label: 'All orders' },
+            { id: 'Pending Approval', label: 'Pending approval' },
+            { id: 'Approved', label: 'Approved' },
+            { id: 'Ordered', label: 'Ordered' },
+            { id: 'Partially Received', label: 'Partially received' },
+            { id: 'Received', label: 'Received' },
+          ]}
+        />
       </div>
 
       {/* Filters */}
-      <div className="grid grid-cols-1 sm:grid-cols-12 gap-3">
+      <div className="wp-glass-bar p-3 grid grid-cols-1 sm:grid-cols-12 gap-3">
         <div className="sm:col-span-7 relative">
           <Search className="absolute left-3 top-2.5 w-4 h-4 text-ink-subtle" strokeWidth={1.75} />
           <input

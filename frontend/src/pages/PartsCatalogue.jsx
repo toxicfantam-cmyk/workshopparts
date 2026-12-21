@@ -14,6 +14,7 @@ import { useAuth } from '../context/AuthContext';
 import { useNotification } from '../context/NotificationContext';
 import { Button } from '../components/common/Button';
 import { Badge } from '../components/common/Badge';
+import { FluidTabs } from '../components/common/FluidTabs';
 import { Modal } from '../components/common/Modal';
 import { ConfirmDialog } from '../components/common/ConfirmDialog';
 import { EmptyState } from '../components/common/EmptyState';
@@ -249,28 +250,16 @@ export const PartsCatalogue = ({ initialPartId }) => {
         </div>
 
         <div className="flex items-center gap-2.5 shrink-0">
-          <div className="inline-flex border border-rule rounded-control bg-paper-2 p-0.5">
-            <button
-              type="button"
-              onClick={() => setViewMode('table')}
-              aria-label="Table view"
-              className={`h-8 w-8 rounded-[4px] flex items-center justify-center transition-colors duration-[120ms] ${
-                viewMode === 'table' ? 'bg-ink text-paper-2' : 'text-ink-muted hover:text-ink'
-              }`}
-            >
-              <List className="w-4 h-4" strokeWidth={1.7} />
-            </button>
-            <button
-              type="button"
-              onClick={() => setViewMode('grid')}
-              aria-label="Gallery view"
-              className={`h-8 w-8 rounded-[4px] flex items-center justify-center transition-colors duration-[120ms] ${
-                viewMode === 'grid' ? 'bg-ink text-paper-2' : 'text-ink-muted hover:text-ink'
-              }`}
-            >
-              <LayoutGrid className="w-4 h-4" strokeWidth={1.7} />
-            </button>
-          </div>
+          <FluidTabs
+            value={viewMode}
+            onChange={setViewMode}
+            tone="dark"
+            ariaLabel="Catalogue view mode"
+            items={[
+              { id: 'table', icon: List, ariaLabel: 'Table view', label: 'Ledger' },
+              { id: 'grid', icon: LayoutGrid, ariaLabel: 'Gallery view', label: 'Gallery' },
+            ]}
+          />
 
           {isManager && (
             <Button variant="primary" size="md" onClick={handleOpenCreateModal} icon={Plus}>
@@ -280,9 +269,22 @@ export const PartsCatalogue = ({ initialPartId }) => {
         </div>
       </div>
 
-      {/* Filters */}
-      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-12 gap-3">
-        <div className="lg:col-span-4 relative">
+      {/* Liquid category filter bar */}
+      <div className="flex items-center gap-3 overflow-x-auto pb-1">
+        <FluidTabs
+          value={selectedCategory}
+          onChange={setSelectedCategory}
+          ariaLabel="Filter parts by category"
+          items={[
+            { id: 'all', label: 'All categories' },
+            ...categories.map((c) => ({ id: c, label: c })),
+          ]}
+        />
+      </div>
+
+      {/* Frosted search & secondary filters */}
+      <div className="wp-glass-bar p-3 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-12 gap-3">
+        <div className="lg:col-span-5 relative">
           <Search className="absolute left-3 top-2.5 w-4 h-4 text-ink-subtle" strokeWidth={1.75} />
           <input
             type="text"
@@ -293,23 +295,7 @@ export const PartsCatalogue = ({ initialPartId }) => {
           />
         </div>
 
-        <div className="lg:col-span-2">
-          <select
-            aria-label="Filter by category"
-            value={selectedCategory}
-            onChange={(e) => setSelectedCategory(e.target.value)}
-            className="wp-input"
-          >
-            <option value="all">All categories</option>
-            {categories.map((c) => (
-              <option key={c} value={c}>
-                {c}
-              </option>
-            ))}
-          </select>
-        </div>
-
-        <div className="lg:col-span-2">
+        <div className="lg:col-span-3">
           <select
             aria-label="Filter by supplier"
             value={selectedSupplier}

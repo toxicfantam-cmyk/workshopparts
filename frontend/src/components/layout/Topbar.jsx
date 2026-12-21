@@ -50,7 +50,7 @@ export const Topbar = ({
   const { title, note } = getPageMeta();
 
   return (
-    <header className="sticky top-0 z-30 h-[68px] bg-paper-2/95 backdrop-blur-sm border-b border-rule px-4 sm:px-8 flex items-center justify-between gap-4">
+    <header className="sticky top-0 z-30 h-[68px] bg-paper-2/85 backdrop-blur-md border-b border-rule px-4 sm:px-8 flex items-center justify-between gap-4">
       <div className="flex items-center gap-3 min-w-0">
         <button
           type="button"

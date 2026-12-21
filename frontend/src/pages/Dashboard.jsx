@@ -16,6 +16,7 @@ import { dashboardAPI } from '../services/api';
 import { StatCard } from '../components/common/StatCard';
 import { Button } from '../components/common/Button';
 import { Badge } from '../components/common/Badge';
+import { FluidTabs } from '../components/common/FluidTabs';
 import { LoadingSkeleton } from '../components/common/LoadingSkeleton';
 import {
   formatCurrency,
@@ -63,6 +64,7 @@ const ChartTooltip = ({ active, payload, label, formatter }) => {
 export const Dashboard = ({ onNavigate, onQuickAction }) => {
   const [data, setData] = useState(null);
   const [loading, setLoading] = useState(true);
+  const [movementSeries, setMovementSeries] = useState('all');
 
   const fetchDashboard = async () => {
     setLoading(true);
@@ -185,6 +187,63 @@ export const Dashboard = ({ onNavigate, onQuickAction }) => {
         />
       </section>
 
+      {/* Interactive End-to-End Automation Strip */}
+      <section className="wp-panel overflow-hidden">
+        <div className="px-6 py-4 border-b border-rule flex flex-col sm:flex-row sm:items-center justify-between gap-2 bg-paper">
+          <h3 className="font-display text-[1.1rem] font-medium text-ink">
+            Automated shortage-to-bay workflow
+          </h3>
+          <span className="text-[12px] text-ink-muted">Click any stage to inspect live records</span>
+        </div>
+        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 divide-y sm:divide-y-0 sm:divide-x divide-rule">
+          {[
+            {
+              step: '01',
+              title: 'Job intake',
+              desc: 'Add parts to a service ticket',
+              tab: 'jobs',
+            },
+            {
+              step: '02',
+              title: 'Stock validation',
+              desc: 'Shortages auto-flag waiting jobs',
+              tab: 'alerts',
+            },
+            {
+              step: '03',
+              title: 'Purchase request',
+              desc: 'Generate PO for missing qty',
+              tab: 'purchases',
+            },
+            {
+              step: '04',
+              title: 'Auto-reserve & resume',
+              desc: 'Received stock clears the bay',
+              tab: 'inventory',
+            },
+          ].map((stage) => (
+            <button
+              type="button"
+              key={stage.step}
+              onClick={() => onNavigate(stage.tab)}
+              className="group p-5 text-left hover:bg-paper transition-colors duration-[140ms] flex items-start justify-between gap-3"
+            >
+              <div>
+                <span className="font-mono text-[11px] text-accent font-medium">{stage.step}</span>
+                <div className="text-[14px] font-medium text-ink mt-1 group-hover:text-accent transition-colors duration-[120ms]">
+                  {stage.title}
+                </div>
+                <p className="text-[12.5px] text-ink-muted mt-0.5 leading-snug">{stage.desc}</p>
+              </div>
+              <ArrowUpRight
+                className="w-4 h-4 text-ink-subtle group-hover:text-accent shrink-0 mt-0.5 transition-colors duration-[120ms]"
+                strokeWidth={1.65}
+              />
+            </button>
+          ))}
+        </div>
+      </section>
+
       {/* Charts Row */}
       <section className="grid grid-cols-1 lg:grid-cols-12 gap-6">
         <div className="lg:col-span-7 wp-panel p-6 flex flex-col min-w-0">
@@ -207,15 +266,31 @@ export const Dashboard = ({ onNavigate, onQuickAction }) => {
             </button>
           </div>
 
-          <div className="flex items-center gap-5 mb-4 text-[12px] text-ink-2">
-            <span className="inline-flex items-center gap-2">
-              <span className="w-2.5 h-2.5 rounded-[2px] bg-[var(--chart-1)]" />
-              Received
-            </span>
-            <span className="inline-flex items-center gap-2">
-              <span className="w-2.5 h-2.5 rounded-[2px] bg-[var(--chart-2)]" />
-              Issued
-            </span>
+          <div className="flex flex-wrap items-center justify-between gap-3 mb-4">
+            <FluidTabs
+              value={movementSeries}
+              onChange={setMovementSeries}
+              ariaLabel="Filter stock movement series"
+              items={[
+                { id: 'all', label: 'All' },
+                { id: 'received', label: 'Received' },
+                { id: 'issued', label: 'Issued' },
+              ]}
+            />
+            <div className="flex items-center gap-4 text-[12px] text-ink-2">
+              {(movementSeries === 'all' || movementSeries === 'received') && (
+                <span className="inline-flex items-center gap-2">
+                  <span className="w-2.5 h-2.5 rounded-[2px] bg-[var(--chart-1)]" />
+                  Received
+                </span>
+              )}
+              {(movementSeries === 'all' || movementSeries === 'issued') && (
+                <span className="inline-flex items-center gap-2">
+                  <span className="w-2.5 h-2.5 rounded-[2px] bg-[var(--chart-2)]" />
+                  Issued
+                </span>
+              )}
+            </div>
           </div>
 
           <div className="h-[248px] w-full">
@@ -238,8 +313,12 @@ export const Dashboard = ({ onNavigate, onQuickAction }) => {
                   tickLine={false}
                 />
                 <Tooltip content={<ChartTooltip />} cursor={{ fill: 'oklch(94.4% 0.006 252 / 0.7)' }} />
-                <Bar dataKey="received" name="Received" fill="#161d2b" radius={[3, 3, 0, 0]} maxBarSize={38} />
-                <Bar dataKey="issued" name="Issued" fill="#a82a2a" radius={[3, 3, 0, 0]} maxBarSize={38} />
+                {(movementSeries === 'all' || movementSeries === 'received') && (
+                  <Bar dataKey="received" name="Received" fill="#161d2b" radius={[3, 3, 0, 0]} maxBarSize={38} />
+                )}
+                {(movementSeries === 'all' || movementSeries === 'issued') && (
+                  <Bar dataKey="issued" name="Issued" fill="#a82a2a" radius={[3, 3, 0, 0]} maxBarSize={38} />
+                )}
               </BarChart>
             </ResponsiveContainer>
           </div>
