@@ -34,10 +34,10 @@ export const AuthProvider = ({ children }) => {
   const login = async (email, password) => {
     const res = await authAPI.login({ email, password });
     if (res.data.success) {
-      setToken(res.data.token);
-      setUser(res.data.user);
       localStorage.setItem('workshopparts_token', res.data.token);
       localStorage.setItem('workshopparts_user', JSON.stringify(res.data.user));
+      setToken(res.data.token);
+      setUser(res.data.user);
       return res.data;
     }
   };
