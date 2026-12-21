@@ -1,19 +1,5 @@
 import React, { useState, useEffect } from 'react';
-import {
-  Wrench,
-  Plus,
-  Search,
-  Filter,
-  Eye,
-  Clock,
-  CheckCircle,
-  AlertTriangle,
-  User,
-  Car,
-  Calendar,
-  X,
-  Trash2,
-} from 'lucide-react';
+import { Plus, Search, Eye, AlertTriangle, CheckCircle, X } from 'lucide-react';
 import { repairJobsAPI, partsAPI, authAPI } from '../services/api';
 import { useAuth } from '../context/AuthContext';
 import { useNotification } from '../context/NotificationContext';
@@ -23,31 +9,31 @@ import { Modal } from '../components/common/Modal';
 import { EmptyState } from '../components/common/EmptyState';
 import { LoadingSkeleton } from '../components/common/LoadingSkeleton';
 import { Pagination } from '../components/common/Pagination';
-import { formatCurrency, formatDate, getJobStatusConfig, getPriorityBadgeConfig } from '../utils/formatters';
+import {
+  formatCurrency,
+  getJobStatusConfig,
+  getPriorityBadgeConfig,
+} from '../utils/formatters';
 
-export const RepairJobs = ({ onSelectJob, onCreatePOFromJob }) => {
-  const { user, isManager, isTechnician } = useAuth();
+export const RepairJobs = ({ onSelectJob }) => {
+  const { isManager } = useAuth();
   const { showToast } = useNotification();
 
-  // State
   const [jobs, setJobs] = useState([]);
   const [pagination, setPagination] = useState(null);
   const [loading, setLoading] = useState(true);
   const [technicians, setTechnicians] = useState([]);
   const [partsList, setPartsList] = useState([]);
 
-  // Filters
   const [statusFilter, setStatusFilter] = useState('all');
   const [priorityFilter, setPriorityFilter] = useState('all');
   const [technicianFilter, setTechnicianFilter] = useState('all');
   const [search, setSearch] = useState('');
   const [currentPage, setCurrentPage] = useState(1);
 
-  // Modal State
   const [createModalOpen, setCreateModalOpen] = useState(false);
   const [submitting, setSubmitting] = useState(false);
 
-  // Form State
   const [formData, setFormData] = useState({
     customerName: '',
     customerPhone: '',
@@ -63,7 +49,6 @@ export const RepairJobs = ({ onSelectJob, onCreatePOFromJob }) => {
     requiredParts: [],
   });
 
-  // Load Technicians & Parts metadata
   useEffect(() => {
     const fetchMeta = async () => {
       try {
@@ -96,7 +81,7 @@ export const RepairJobs = ({ onSelectJob, onCreatePOFromJob }) => {
         setPagination(res.data.pagination);
         setCurrentPage(page);
       }
-    } catch (err) {
+    } catch {
       showToast('Failed to load repair jobs', 'error');
     } finally {
       setLoading(false);
@@ -129,7 +114,6 @@ export const RepairJobs = ({ onSelectJob, onCreatePOFromJob }) => {
     if (!partId) return;
     const part = partsList.find((p) => p._id === partId);
     if (!part) return;
-
     if (formData.requiredParts.some((p) => p.partId === partId)) {
       showToast('Part already added to this job', 'warning');
       return;
@@ -201,13 +185,13 @@ export const RepairJobs = ({ onSelectJob, onCreatePOFromJob }) => {
         const createdJob = res.data.job;
         if (createdJob.status === 'Waiting for Parts') {
           showToast(
-            `Job ${createdJob.jobId} created! Automatically flagged as "Waiting for Parts" due to stock shortage.`,
+            `Job ${createdJob.jobId} created. Flagged as Waiting for Parts due to stock shortage.`,
             'warning',
             6000
           );
         } else {
           showToast(
-            `Job ${createdJob.jobId} created! All required parts successfully reserved. Status: In Progress.`,
+            `Job ${createdJob.jobId} created. Required parts reserved and status set to In Progress.`,
             'success',
             5000
           );
@@ -216,135 +200,132 @@ export const RepairJobs = ({ onSelectJob, onCreatePOFromJob }) => {
         fetchJobs(1);
       }
     } catch (err) {
-      const msg = err.response?.data?.message || 'Failed to create repair job';
-      showToast(msg, 'error');
+      showToast(err.response?.data?.message || 'Failed to create repair job', 'error');
     } finally {
       setSubmitting(false);
     }
   };
 
   return (
-    <div className="space-y-5">
-      {/* Header */}
-      <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4">
+    <div className="space-y-6 animate-sheet-in">
+      <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4 pb-5 border-b border-rule">
         <div>
-          <h2 className="text-xl font-bold tracking-tight text-slate-900">Repair Jobs Management</h2>
-          <p className="text-xs text-slate-500 mt-0.5">
-            Automatic inventory shortage detection, part reservations & technician job tracking
+          <h2 className="font-display text-[2rem] font-normal tracking-[-0.025em] leading-none text-ink">
+            Repair jobs
+          </h2>
+          <p className="text-[13.5px] text-ink-muted mt-2">
+            Service tickets with automatic inventory verification, part reservations and shortage tracking.
           </p>
         </div>
 
         {isManager && (
-          <Button
-            variant="primary"
-            size="md"
-            onClick={handleOpenCreateModal}
-            icon={Plus}
-          >
-            Create Repair Job
+          <Button variant="primary" size="md" onClick={handleOpenCreateModal} icon={Plus}>
+            New repair job
           </Button>
         )}
       </div>
 
-      {/* Filter Tabs & Search */}
-      <div className="bg-white p-4 rounded-2xl border border-slate-200/80 shadow-2xs space-y-3">
-        {/* Status quick tabs */}
-        <div className="flex items-center gap-1 overflow-x-auto pb-1 text-xs">
-          {[
-            { id: 'all', label: 'All Jobs' },
-            { id: 'Waiting for Parts', label: 'Waiting for Parts' },
-            { id: 'In Progress', label: 'In Progress' },
-            { id: 'Inspection', label: 'Inspection' },
-            { id: 'New', label: 'New' },
-            { id: 'Ready for Delivery', label: 'Ready for Delivery' },
-            { id: 'Completed', label: 'Completed' },
-          ].map((tab) => (
+      {/* Status Tabs */}
+      <div className="flex items-center gap-1 overflow-x-auto border-b border-rule">
+        {[
+          { id: 'all', label: 'All jobs' },
+          { id: 'Waiting for Parts', label: 'Waiting for parts' },
+          { id: 'In Progress', label: 'In progress' },
+          { id: 'Inspection', label: 'Inspection' },
+          { id: 'New', label: 'New' },
+          { id: 'Ready for Delivery', label: 'Ready for delivery' },
+          { id: 'Completed', label: 'Completed' },
+        ].map((tab) => {
+          const active = statusFilter === tab.id;
+          return (
             <button
+              type="button"
               key={tab.id}
               onClick={() => setStatusFilter(tab.id)}
-              className={`px-3 py-1.5 rounded-xl font-semibold whitespace-nowrap transition-colors ${
-                statusFilter === tab.id
-                  ? 'bg-slate-900 text-white'
-                  : 'text-slate-600 hover:bg-slate-100'
+              className={`relative px-3.5 py-2.5 text-[13px] whitespace-nowrap transition-colors duration-[120ms] ${
+                active ? 'text-ink font-medium' : 'text-ink-muted hover:text-ink'
               }`}
             >
               {tab.label}
+              {active && (
+                <span className="absolute left-0 right-0 bottom-0 h-[2px] bg-accent" aria-hidden="true" />
+              )}
             </button>
-          ))}
+          );
+        })}
+      </div>
+
+      {/* Search & Filters */}
+      <div className="grid grid-cols-1 sm:grid-cols-12 gap-3">
+        <div className="sm:col-span-6 relative">
+          <Search className="absolute left-3 top-2.5 w-4 h-4 text-ink-subtle" strokeWidth={1.75} />
+          <input
+            type="text"
+            value={search}
+            onChange={(e) => setSearch(e.target.value)}
+            placeholder="Search job ID, customer, vehicle, registration..."
+            className="wp-input !pl-9"
+          />
         </div>
-
-        <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 pt-1 border-t border-slate-100">
-          <div className="relative">
-            <Search className="absolute left-3 top-2.5 w-4 h-4 text-slate-400" />
-            <input
-              type="text"
-              value={search}
-              onChange={(e) => setSearch(e.target.value)}
-              placeholder="Search by job ID, customer, vehicle or plate #..."
-              className="w-full pl-9 pr-3 py-2 text-xs bg-slate-50 border border-slate-200 rounded-xl focus:bg-white focus:outline-none focus:ring-2 focus:ring-slate-900 text-slate-900"
-            />
-          </div>
-
-          <div>
-            <select
-              value={priorityFilter}
-              onChange={(e) => setPriorityFilter(e.target.value)}
-              className="w-full px-3 py-2 text-xs bg-slate-50 border border-slate-200 rounded-xl focus:bg-white focus:outline-none focus:ring-2 focus:ring-slate-900 text-slate-900"
-            >
-              <option value="all">All Priorities</option>
-              <option value="Urgent">Urgent</option>
-              <option value="High">High</option>
-              <option value="Medium">Medium</option>
-              <option value="Low">Low</option>
-            </select>
-          </div>
-
-          <div>
-            <select
-              value={technicianFilter}
-              onChange={(e) => setTechnicianFilter(e.target.value)}
-              className="w-full px-3 py-2 text-xs bg-slate-50 border border-slate-200 rounded-xl focus:bg-white focus:outline-none focus:ring-2 focus:ring-slate-900 text-slate-900"
-            >
-              <option value="all">All Technicians</option>
-              {technicians.map((t) => (
-                <option key={t._id} value={t._id}>
-                  {t.name}
-                </option>
-              ))}
-            </select>
-          </div>
+        <div className="sm:col-span-3">
+          <select
+            aria-label="Filter by priority"
+            value={priorityFilter}
+            onChange={(e) => setPriorityFilter(e.target.value)}
+            className="wp-input"
+          >
+            <option value="all">All priorities</option>
+            <option value="Urgent">Urgent</option>
+            <option value="High">High</option>
+            <option value="Medium">Medium</option>
+            <option value="Low">Low</option>
+          </select>
+        </div>
+        <div className="sm:col-span-3">
+          <select
+            aria-label="Filter by technician"
+            value={technicianFilter}
+            onChange={(e) => setTechnicianFilter(e.target.value)}
+            className="wp-input"
+          >
+            <option value="all">All technicians</option>
+            {technicians.map((t) => (
+              <option key={t._id} value={t._id}>
+                {t.name}
+              </option>
+            ))}
+          </select>
         </div>
       </div>
 
-      {/* Jobs List / Table */}
-      <div className="bg-white rounded-2xl border border-slate-200/80 shadow-2xs overflow-hidden">
+      <div className="wp-panel overflow-hidden">
         {loading ? (
           <div className="p-6">
-            <LoadingSkeleton rows={8} cols={6} />
+            <LoadingSkeleton rows={7} cols={6} />
           </div>
         ) : jobs.length === 0 ? (
           <EmptyState
             title="No repair jobs found"
-            description="No jobs match your filter criteria."
-            actionLabel={isManager ? 'Create Repair Job' : null}
+            description="No workshop tickets match the current filters."
+            actionLabel={isManager ? 'Create repair job' : null}
             onAction={handleOpenCreateModal}
           />
         ) : (
           <div className="overflow-x-auto">
-            <table className="w-full text-left text-xs">
-              <thead className="bg-slate-50/80 text-slate-500 uppercase tracking-wider font-semibold border-b border-slate-200/80">
+            <table className="w-full text-left border-collapse">
+              <thead className="wp-table-head">
                 <tr>
-                  <th className="py-3 px-4">Job ID & Priority</th>
-                  <th className="py-3 px-4">Customer & Contact</th>
-                  <th className="py-3 px-4">Vehicle Details</th>
-                  <th className="py-3 px-4">Required Parts & Status</th>
-                  <th className="py-3 px-4">Assigned Tech</th>
-                  <th className="py-3 px-4">Job Status</th>
-                  <th className="py-3 px-4 text-right">Est. Cost</th>
-                  <th className="py-3 px-4 text-right">Action</th>
+                  <th>Job &amp; priority</th>
+                  <th>Customer</th>
+                  <th>Vehicle</th>
+                  <th>Parts allocation</th>
+                  <th>Technician</th>
+                  <th>Status</th>
+                  <th className="text-right">Estimate</th>
+                  <th className="text-right">Action</th>
                 </tr>
               </thead>
-              <tbody className="divide-y divide-slate-100">
+              <tbody>
                 {jobs.map((job) => {
                   const statusCfg = getJobStatusConfig(job.status);
                   const priorityCfg = getPriorityBadgeConfig(job.priority);
@@ -354,88 +335,72 @@ export const RepairJobs = ({ onSelectJob, onCreatePOFromJob }) => {
                     <tr
                       key={job._id}
                       onClick={() => onSelectJob(job._id)}
-                      className={`hover:bg-slate-50/70 transition-colors cursor-pointer ${
-                        isBlocked ? 'bg-rose-50/20' : ''
+                      className={`wp-table-row cursor-pointer ${
+                        isBlocked ? 'bg-status-bad-soft/35' : ''
                       }`}
                     >
-                      {/* Job ID & Priority */}
-                      <td className="py-3.5 px-4">
-                        <div className="font-bold text-slate-900 text-sm font-mono">{job.jobId}</div>
+                      <td className="py-3.5 px-4 whitespace-nowrap">
+                        <div className="font-mono text-[13px] font-medium text-ink">{job.jobId}</div>
                         <div className="mt-1">
-                          <span
-                            className={`inline-block px-2 py-0.5 rounded text-[10px] font-bold border ${priorityCfg.color}`}
-                          >
-                            {job.priority}
-                          </span>
+                          <Badge variant={priorityCfg.color} size="sm">
+                            {priorityCfg.label}
+                          </Badge>
                         </div>
                       </td>
 
-                      {/* Customer */}
                       <td className="py-3.5 px-4">
-                        <div className="font-semibold text-slate-900">{job.customerName}</div>
-                        <div className="text-slate-500 text-[11px] mt-0.5">{job.customerPhone}</div>
+                        <div className="text-[13.5px] font-medium text-ink">{job.customerName}</div>
+                        <div className="font-mono text-[11.5px] text-ink-muted mt-0.5">
+                          {job.customerPhone}
+                        </div>
                       </td>
 
-                      {/* Vehicle */}
                       <td className="py-3.5 px-4">
-                        <div className="font-medium text-slate-800">
+                        <div className="text-[13px] text-ink-2">
                           {job.vehicleDetails?.make} {job.vehicleDetails?.model} ({job.vehicleDetails?.year})
                         </div>
-                        <div className="font-mono text-[11px] text-blue-600 font-semibold mt-0.5">
+                        <div className="font-mono text-[11.5px] text-accent mt-0.5">
                           {job.registrationNumber}
                         </div>
                       </td>
 
-                      {/* Required Parts status summary */}
                       <td className="py-3.5 px-4">
-                        <div className="text-xs text-slate-700">
-                          {job.requiredParts?.length || 0} part(s) specified
+                        <div className="text-[12.5px] text-ink-2 tabular-nums">
+                          {job.requiredParts?.length || 0} part(s)
                         </div>
                         {isBlocked ? (
-                          <div className="flex items-center gap-1 text-[11px] text-rose-600 font-bold mt-0.5">
-                            <AlertTriangle className="w-3.5 h-3.5" />
-                            <span>Shortage Detected</span>
+                          <div className="flex items-center gap-1.5 text-[12px] text-status-bad font-medium mt-0.5">
+                            <AlertTriangle className="w-3.5 h-3.5" strokeWidth={1.75} />
+                            <span>Shortage detected</span>
                           </div>
                         ) : job.requiredParts?.length > 0 ? (
-                          <div className="flex items-center gap-1 text-[11px] text-emerald-600 font-medium mt-0.5">
-                            <CheckCircle className="w-3.5 h-3.5" />
-                            <span>Parts Reserved</span>
+                          <div className="flex items-center gap-1.5 text-[12px] text-status-ok font-medium mt-0.5">
+                            <CheckCircle className="w-3.5 h-3.5" strokeWidth={1.75} />
+                            <span>Parts reserved</span>
                           </div>
                         ) : null}
                       </td>
 
-                      {/* Technician */}
-                      <td className="py-3.5 px-4">
-                        <div className="text-slate-800 font-medium flex items-center gap-1.5">
-                          <User className="w-3.5 h-3.5 text-slate-400" />
-                          <span>{job.technicianName || 'Unassigned'}</span>
-                        </div>
+                      <td className="py-3.5 px-4 text-[13px] text-ink-2 whitespace-nowrap">
+                        {job.technicianName || 'Unassigned'}
                       </td>
 
-                      {/* Job Status */}
                       <td className="py-3.5 px-4">
                         <Badge variant={statusCfg.color}>{statusCfg.label}</Badge>
                       </td>
 
-                      {/* Total Cost */}
-                      <td className="py-3.5 px-4 text-right">
-                        <div className="font-bold text-slate-900 text-sm">
+                      <td className="py-3.5 px-4 text-right whitespace-nowrap">
+                        <div className="font-mono text-[13.5px] font-medium text-ink tabular-nums">
                           {formatCurrency(job.totalEstimatedCost)}
                         </div>
-                        <div className="text-[10px] text-slate-400">
-                          Parts: {formatCurrency(job.totalPartsCost)}
+                        <div className="text-[11.5px] text-ink-muted tabular-nums">
+                          Parts <span className="font-mono">{formatCurrency(job.totalPartsCost)}</span>
                         </div>
                       </td>
 
-                      {/* View Action */}
                       <td className="py-3.5 px-4 text-right" onClick={(e) => e.stopPropagation()}>
-                        <Button
-                          variant="secondary"
-                          size="sm"
-                          onClick={() => onSelectJob(job._id)}
-                          icon={Eye}
-                        >
-                          View
+                        <Button variant="secondary" size="sm" onClick={() => onSelectJob(job._id)} icon={Eye}>
+                          Open
                         </Button>
                       </td>
                     </tr>
@@ -453,123 +418,101 @@ export const RepairJobs = ({ onSelectJob, onCreatePOFromJob }) => {
       <Modal
         isOpen={createModalOpen}
         onClose={() => setCreateModalOpen(false)}
-        title="Create Repair Job"
-        subtitle="Specify vehicle details, technician & required parts. System automatically checks inventory."
+        title="New repair job"
+        subtitle="Required parts are validated against real-time available stock on save."
         maxWidth="max-w-3xl"
       >
         <form onSubmit={handleCreateSubmit} className="space-y-4">
-          {/* Customer Details */}
-          <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
+          <div className="grid grid-cols-1 sm:grid-cols-3 gap-3.5">
             <div>
-              <label className="block text-xs font-semibold text-slate-700 uppercase mb-1">
-                Customer Name *
-              </label>
+              <label className="wp-label">Customer name</label>
               <input
                 type="text"
                 required
                 value={formData.customerName}
                 onChange={(e) => setFormData({ ...formData, customerName: e.target.value })}
-                placeholder="e.g. Ramesh Chandra"
-                className="w-full px-3 py-2 text-sm bg-slate-50 border border-slate-200 rounded-xl focus:bg-white focus:outline-none focus:ring-2 focus:ring-slate-900"
+                placeholder="Ramesh Chandra"
+                className="wp-input"
               />
             </div>
 
             <div>
-              <label className="block text-xs font-semibold text-slate-700 uppercase mb-1">
-                Customer Phone *
-              </label>
+              <label className="wp-label">Phone number</label>
               <input
                 type="text"
                 required
                 value={formData.customerPhone}
                 onChange={(e) => setFormData({ ...formData, customerPhone: e.target.value })}
                 placeholder="+91 98200 12345"
-                className="w-full px-3 py-2 text-sm bg-slate-50 border border-slate-200 rounded-xl focus:bg-white focus:outline-none focus:ring-2 focus:ring-slate-900"
+                className="wp-input font-mono"
               />
             </div>
 
             <div>
-              <label className="block text-xs font-semibold text-slate-700 uppercase mb-1">
-                Customer Email
-              </label>
+              <label className="wp-label">Email address</label>
               <input
                 type="email"
                 value={formData.customerEmail}
                 onChange={(e) => setFormData({ ...formData, customerEmail: e.target.value })}
-                placeholder="customer@gmail.com"
-                className="w-full px-3 py-2 text-sm bg-slate-50 border border-slate-200 rounded-xl focus:bg-white focus:outline-none focus:ring-2 focus:ring-slate-900"
+                placeholder="customer@example.com"
+                className="wp-input"
               />
             </div>
           </div>
 
-          {/* Vehicle Details */}
-          <div className="grid grid-cols-1 sm:grid-cols-4 gap-3 pt-2">
+          <div className="grid grid-cols-1 sm:grid-cols-4 gap-3.5">
             <div>
-              <label className="block text-xs font-semibold text-slate-700 uppercase mb-1">
-                Vehicle Make *
-              </label>
+              <label className="wp-label">Vehicle make</label>
               <input
                 type="text"
                 required
                 value={formData.vehicleMake}
                 onChange={(e) => setFormData({ ...formData, vehicleMake: e.target.value })}
-                placeholder="Maruti Suzuki"
-                className="w-full px-3 py-2 text-sm bg-slate-50 border border-slate-200 rounded-xl focus:bg-white focus:outline-none focus:ring-2 focus:ring-slate-900"
+                className="wp-input"
               />
             </div>
-
             <div>
-              <label className="block text-xs font-semibold text-slate-700 uppercase mb-1">
-                Vehicle Model *
-              </label>
+              <label className="wp-label">Model</label>
               <input
                 type="text"
                 required
                 value={formData.vehicleModel}
                 onChange={(e) => setFormData({ ...formData, vehicleModel: e.target.value })}
-                placeholder="Swift VXi"
-                className="w-full px-3 py-2 text-sm bg-slate-50 border border-slate-200 rounded-xl focus:bg-white focus:outline-none focus:ring-2 focus:ring-slate-900"
+                className="wp-input"
               />
             </div>
-
             <div>
-              <label className="block text-xs font-semibold text-slate-700 uppercase mb-1">
-                Model Year *
-              </label>
+              <label className="wp-label">Year</label>
               <input
                 type="number"
                 required
                 value={formData.vehicleYear}
                 onChange={(e) => setFormData({ ...formData, vehicleYear: e.target.value })}
-                className="w-full px-3 py-2 text-sm bg-slate-50 border border-slate-200 rounded-xl focus:bg-white focus:outline-none focus:ring-2 focus:ring-slate-900"
+                className="wp-input font-mono"
               />
             </div>
-
             <div>
-              <label className="block text-xs font-semibold text-slate-700 uppercase mb-1">
-                Registration / Plate # *
-              </label>
+              <label className="wp-label">Registration plate</label>
               <input
                 type="text"
                 required
                 value={formData.registrationNumber}
-                onChange={(e) => setFormData({ ...formData, registrationNumber: e.target.value.toUpperCase() })}
+                onChange={(e) =>
+                  setFormData({ ...formData, registrationNumber: e.target.value.toUpperCase() })
+                }
                 placeholder="MH-02-AB-1234"
-                className="w-full px-3 py-2 text-sm bg-slate-50 border border-slate-200 rounded-xl focus:bg-white focus:outline-none focus:ring-2 focus:ring-slate-900 uppercase font-mono"
+                className="wp-input font-mono uppercase"
               />
             </div>
           </div>
 
-          {/* Technician & Priority */}
-          <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 pt-2">
+          <div className="grid grid-cols-1 sm:grid-cols-3 gap-3.5">
             <div>
-              <label className="block text-xs font-semibold text-slate-700 uppercase mb-1">
-                Assigned Technician
-              </label>
+              <label className="wp-label">Assigned technician</label>
               <select
                 value={formData.assignedTechnician}
                 onChange={(e) => setFormData({ ...formData, assignedTechnician: e.target.value })}
-                className="w-full px-3 py-2 text-sm bg-slate-50 border border-slate-200 rounded-xl focus:bg-white focus:outline-none focus:ring-2 focus:ring-slate-900"
+                className="wp-input"
               >
                 <option value="">Unassigned</option>
                 {technicians.map((t) => (
@@ -579,15 +522,12 @@ export const RepairJobs = ({ onSelectJob, onCreatePOFromJob }) => {
                 ))}
               </select>
             </div>
-
             <div>
-              <label className="block text-xs font-semibold text-slate-700 uppercase mb-1">
-                Job Priority
-              </label>
+              <label className="wp-label">Priority</label>
               <select
                 value={formData.priority}
                 onChange={(e) => setFormData({ ...formData, priority: e.target.value })}
-                className="w-full px-3 py-2 text-sm bg-slate-50 border border-slate-200 rounded-xl focus:bg-white focus:outline-none focus:ring-2 focus:ring-slate-900"
+                className="wp-input"
               >
                 <option value="Low">Low</option>
                 <option value="Medium">Medium</option>
@@ -595,120 +535,102 @@ export const RepairJobs = ({ onSelectJob, onCreatePOFromJob }) => {
                 <option value="Urgent">Urgent</option>
               </select>
             </div>
-
             <div>
-              <label className="block text-xs font-semibold text-slate-700 uppercase mb-1">
-                Estimated Labor Cost (₹)
-              </label>
+              <label className="wp-label">Estimated labor (INR)</label>
               <input
                 type="number"
                 min="0"
                 value={formData.estimatedLaborCost}
                 onChange={(e) => setFormData({ ...formData, estimatedLaborCost: e.target.value })}
-                className="w-full px-3 py-2 text-sm bg-slate-50 border border-slate-200 rounded-xl focus:bg-white focus:outline-none focus:ring-2 focus:ring-slate-900"
+                className="wp-input font-mono"
               />
             </div>
           </div>
 
           <div>
-            <label className="block text-xs font-semibold text-slate-700 uppercase mb-1">
-              Job Description / Customer Complaint *
-            </label>
+            <label className="wp-label">Job description</label>
             <textarea
               rows="2"
               required
               value={formData.description}
               onChange={(e) => setFormData({ ...formData, description: e.target.value })}
-              placeholder="e.g. Brake noise during deceleration, replacing front brake pads & regular service..."
-              className="w-full px-3 py-2 text-sm bg-slate-50 border border-slate-200 rounded-xl focus:bg-white focus:outline-none focus:ring-2 focus:ring-slate-900"
+              placeholder="Front brake pad replacement and routine oil filter service..."
+              className="wp-textarea"
             />
           </div>
 
-          {/* Required Parts Selector Section */}
-          <div className="pt-2 border-t border-slate-100">
+          <div className="pt-3 border-t border-rule">
             <div className="flex items-center justify-between mb-2">
-              <label className="block text-xs font-semibold text-slate-700 uppercase">
-                Required Spare Parts
-              </label>
-              <span className="text-xs text-slate-500">
-                System tests availability in real-time
-              </span>
+              <label className="wp-label !mb-0">Required spare parts</label>
+              <span className="text-[12px] text-ink-muted">Checked live against available stock</span>
             </div>
 
-            {/* Quick Part Adder */}
-            <div className="flex gap-2 mb-3">
-              <select
-                id="select-part-dropdown"
-                className="flex-1 px-3 py-2 text-xs bg-slate-50 border border-slate-200 rounded-xl focus:bg-white focus:outline-none focus:ring-2 focus:ring-slate-900"
-                defaultValue=""
-                onChange={(e) => {
-                  if (e.target.value) {
-                    handleAddPartToJob(e.target.value);
-                    e.target.value = '';
-                  }
-                }}
-              >
-                <option value="" disabled>
-                  + Select a spare part to add to job...
-                </option>
-                {partsList.map((p) => {
-                  const avail = (p.totalQuantity || 0) - (p.reservedQuantity || 0);
-                  return (
-                    <option key={p._id} value={p._id}>
-                      {p.name} ({p.sku}) — Available in stock: {avail}
-                    </option>
-                  );
-                })}
-              </select>
-            </div>
+            <select
+              id="select-part-dropdown"
+              className="wp-input mb-3"
+              defaultValue=""
+              onChange={(e) => {
+                if (e.target.value) {
+                  handleAddPartToJob(e.target.value);
+                  e.target.value = '';
+                }
+              }}
+            >
+              <option value="" disabled>
+                Add a spare part to this ticket…
+              </option>
+              {partsList.map((p) => {
+                const avail = (p.totalQuantity || 0) - (p.reservedQuantity || 0);
+                return (
+                  <option key={p._id} value={p._id}>
+                    {p.name} ({p.sku}) — {avail} available
+                  </option>
+                );
+              })}
+            </select>
 
-            {/* Selected Parts List */}
             {formData.requiredParts.length === 0 ? (
-              <div className="p-4 bg-slate-50 rounded-xl border border-dashed border-slate-200 text-center text-xs text-slate-400">
-                No spare parts added yet. Select a part from the dropdown above.
+              <div className="py-6 px-4 bg-paper rounded-control border border-dashed border-rule text-center text-[12.5px] text-ink-muted">
+                No parts added yet. Select components from the dropdown above.
               </div>
             ) : (
-              <div className="space-y-2 max-h-48 overflow-y-auto pr-1">
+              <div className="divide-y divide-rule border-y border-rule max-h-48 overflow-y-auto">
                 {formData.requiredParts.map((item) => {
                   const isShortage = item.available < item.quantity;
                   return (
                     <div
                       key={item.partId}
-                      className={`p-3 rounded-xl border flex items-center justify-between text-xs transition-colors ${
-                        isShortage
-                          ? 'bg-rose-50/50 border-rose-200 text-rose-900'
-                          : 'bg-slate-50 border-slate-200 text-slate-800'
+                      className={`py-2.5 px-2 flex items-center justify-between gap-3 text-[13px] ${
+                        isShortage ? 'bg-status-bad-soft/50' : ''
                       }`}
                     >
-                      <div>
-                        <div className="font-semibold">{item.name}</div>
-                        <div className="text-[11px] opacity-75 flex gap-2 mt-0.5">
+                      <div className="min-w-0">
+                        <div className="font-medium text-ink truncate">{item.name}</div>
+                        <div className="text-[11.5px] text-ink-muted mt-0.5 flex flex-wrap gap-3">
                           <span className="font-mono">{item.sku}</span>
-                          <span>•</span>
-                          <span>In Stock: {item.available}</span>
+                          <span>in stock <span className="font-mono">{item.available}</span></span>
                           {isShortage && (
-                            <span className="font-bold text-rose-600">
-                              (Shortage: {item.quantity - item.available})
+                            <span className="text-status-bad font-medium">
+                              shortage <span className="font-mono">{item.quantity - item.available}</span>
                             </span>
                           )}
                         </div>
                       </div>
 
-                      <div className="flex items-center gap-3">
-                        <div className="flex items-center gap-1.5">
-                          <label className="text-[11px] font-medium text-slate-500">Qty:</label>
-                          <input
-                            type="number"
-                            min="1"
-                            value={item.quantity}
-                            onChange={(e) => handleUpdatePartQty(item.partId, e.target.value)}
-                            className="w-14 px-2 py-1 text-xs bg-white border border-slate-200 rounded-lg text-center font-bold"
-                          />
-                        </div>
+                      <div className="flex items-center gap-2.5 shrink-0">
+                        <label className="text-[12px] text-ink-muted">Qty</label>
+                        <input
+                          type="number"
+                          min="1"
+                          value={item.quantity}
+                          onChange={(e) => handleUpdatePartQty(item.partId, e.target.value)}
+                          className="wp-input !w-16 !h-8 text-center font-mono"
+                        />
                         <button
                           type="button"
+                          aria-label="Remove part"
                           onClick={() => handleRemovePartFromJob(item.partId)}
-                          className="p-1 text-slate-400 hover:text-rose-600 rounded-md"
+                          className="p-1 text-ink-subtle hover:text-status-bad rounded-control"
                         >
                           <X className="w-4 h-4" />
                         </button>
@@ -720,12 +642,12 @@ export const RepairJobs = ({ onSelectJob, onCreatePOFromJob }) => {
             )}
           </div>
 
-          <div className="flex justify-end gap-3 pt-4 border-t border-slate-100">
+          <div className="flex justify-end gap-2.5 pt-4 border-t border-rule">
             <Button variant="secondary" onClick={() => setCreateModalOpen(false)}>
               Cancel
             </Button>
             <Button type="submit" variant="primary" loading={submitting}>
-              Create & Validate Inventory
+              Create &amp; validate stock
             </Button>
           </div>
         </form>

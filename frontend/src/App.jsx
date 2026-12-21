@@ -43,10 +43,10 @@ export const App = () => {
 
   if (loading) {
     return (
-      <div className="min-h-screen bg-slate-900 flex items-center justify-center text-white">
+      <div className="min-h-screen bg-paper flex items-center justify-center text-ink">
         <div className="flex flex-col items-center gap-3">
-          <div className="w-10 h-10 border-4 border-blue-500 border-t-transparent rounded-full animate-spin" />
-          <span className="text-sm font-medium tracking-wide text-slate-300">Loading WorkshopParts...</span>
+          <div className="w-7 h-7 border-2 border-ink border-t-transparent rounded-full animate-spin" />
+          <span className="font-display text-lg text-ink-2">Opening WorkshopParts ledger…</span>
         </div>
       </div>
     );

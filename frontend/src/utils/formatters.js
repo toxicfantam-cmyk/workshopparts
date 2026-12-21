@@ -29,72 +29,105 @@ export const formatDateTime = (dateString) => {
   });
 };
 
+export const getPartCategoryImage = (category) => {
+  switch (category) {
+    case 'Brakes':
+      return '/images/parts-brakes.jpg';
+    case 'Engine':
+    case 'Transmission':
+    case 'Suspension':
+    case 'Exhaust':
+      return '/images/parts-engine.jpg';
+    case 'Filters':
+      return '/images/parts-filters.jpg';
+    case 'Fluids':
+      return '/images/parts-fluids.jpg';
+    case 'Electrical':
+    case 'Body & Lighting':
+      return '/images/parts-electrical.jpg';
+    default:
+      return '/images/parts-engine.jpg';
+  }
+};
+
 export const getJobStatusConfig = (status) => {
   switch (status) {
     case 'New':
-      return { label: 'New', color: 'bg-blue-50 text-blue-700 border-blue-200' };
+      return { label: 'New', color: 'bg-status-info-soft text-status-info border-status-info-rule' };
     case 'Inspection':
-      return { label: 'Inspection', color: 'bg-purple-50 text-purple-700 border-purple-200' };
+      return { label: 'Inspection', color: 'bg-status-info-soft text-status-info border-status-info-rule' };
     case 'In Progress':
-      return { label: 'In Progress', color: 'bg-amber-50 text-amber-700 border-amber-200' };
+      return { label: 'In progress', color: 'bg-status-warn-soft text-status-warn border-status-warn-rule' };
     case 'Waiting for Parts':
-      return { label: 'Waiting for Parts', color: 'bg-rose-50 text-rose-700 border-rose-200' };
+      return { label: 'Waiting for parts', color: 'bg-status-bad-soft text-status-bad border-status-bad-rule' };
     case 'Ready for Delivery':
-      return { label: 'Ready for Delivery', color: 'bg-cyan-50 text-cyan-700 border-cyan-200' };
+      return { label: 'Ready for delivery', color: 'bg-status-ok-soft text-status-ok border-status-ok-rule' };
     case 'Completed':
-      return { label: 'Completed', color: 'bg-emerald-50 text-emerald-700 border-emerald-200' };
+      return { label: 'Completed', color: 'bg-status-ok-soft text-status-ok border-status-ok-rule' };
     case 'Cancelled':
-      return { label: 'Cancelled', color: 'bg-slate-100 text-slate-600 border-slate-200' };
+      return { label: 'Cancelled', color: 'bg-paper-3 text-ink-muted border-rule' };
     default:
-      return { label: status || 'Unknown', color: 'bg-slate-100 text-slate-600 border-slate-200' };
+      return { label: status || 'Unknown', color: 'bg-paper-3 text-ink-muted border-rule' };
   }
 };
 
 export const getPRStatusConfig = (status) => {
   switch (status) {
     case 'Draft':
-      return { label: 'Draft', color: 'bg-slate-100 text-slate-700 border-slate-200' };
+      return { label: 'Draft', color: 'bg-paper-3 text-ink-2 border-rule' };
     case 'Pending Approval':
-      return { label: 'Pending Approval', color: 'bg-amber-50 text-amber-700 border-amber-200' };
+      return { label: 'Pending approval', color: 'bg-status-warn-soft text-status-warn border-status-warn-rule' };
     case 'Approved':
-      return { label: 'Approved', color: 'bg-indigo-50 text-indigo-700 border-indigo-200' };
+      return { label: 'Approved', color: 'bg-status-info-soft text-status-info border-status-info-rule' };
     case 'Ordered':
-      return { label: 'Ordered', color: 'bg-blue-50 text-blue-700 border-blue-200' };
+      return { label: 'Ordered', color: 'bg-status-info-soft text-status-info border-status-info-rule' };
     case 'Partially Received':
-      return { label: 'Partially Received', color: 'bg-teal-50 text-teal-700 border-teal-200' };
+      return { label: 'Partially received', color: 'bg-status-warn-soft text-status-warn border-status-warn-rule' };
     case 'Received':
-      return { label: 'Received', color: 'bg-emerald-50 text-emerald-700 border-emerald-200' };
+      return { label: 'Received', color: 'bg-status-ok-soft text-status-ok border-status-ok-rule' };
     case 'Rejected':
-      return { label: 'Rejected', color: 'bg-rose-50 text-rose-700 border-rose-200' };
+      return { label: 'Rejected', color: 'bg-status-bad-soft text-status-bad border-status-bad-rule' };
     case 'Cancelled':
-      return { label: 'Cancelled', color: 'bg-slate-100 text-slate-600 border-slate-200' };
+      return { label: 'Cancelled', color: 'bg-paper-3 text-ink-muted border-rule' };
     default:
-      return { label: status || 'Unknown', color: 'bg-slate-100 text-slate-600 border-slate-200' };
+      return { label: status || 'Unknown', color: 'bg-paper-3 text-ink-muted border-rule' };
   }
 };
 
 export const getStockStatusConfig = (part) => {
   const available = (part.totalQuantity || 0) - (part.reservedQuantity || 0);
   if (available <= 0) {
-    return { label: 'Out of Stock', color: 'bg-rose-50 text-rose-700 border-rose-200', type: 'OUT_OF_STOCK' };
+    return {
+      label: 'Out of stock',
+      color: 'bg-status-bad-soft text-status-bad border-status-bad-rule',
+      type: 'OUT_OF_STOCK',
+    };
   }
   if (available <= (part.minimumStockLevel || 5)) {
-    return { label: 'Low Stock', color: 'bg-amber-50 text-amber-700 border-amber-200', type: 'LOW_STOCK' };
+    return {
+      label: 'Low stock',
+      color: 'bg-status-warn-soft text-status-warn border-status-warn-rule',
+      type: 'LOW_STOCK',
+    };
   }
-  return { label: 'In Stock', color: 'bg-emerald-50 text-emerald-700 border-emerald-200', type: 'IN_STOCK' };
+  return {
+    label: 'In stock',
+    color: 'bg-status-ok-soft text-status-ok border-status-ok-rule',
+    type: 'IN_STOCK',
+  };
 };
 
 export const getPriorityBadgeConfig = (priority) => {
   switch (priority) {
     case 'Urgent':
-      return { label: 'Urgent', color: 'bg-red-100 text-red-800 border-red-300' };
+      return { label: 'Urgent', color: 'bg-status-bad-soft text-status-bad border-status-bad-rule' };
     case 'High':
-      return { label: 'High', color: 'bg-orange-50 text-orange-700 border-orange-200' };
+      return { label: 'High', color: 'bg-accent-soft text-accent border-accent-rule' };
     case 'Medium':
-      return { label: 'Medium', color: 'bg-blue-50 text-blue-700 border-blue-200' };
+      return { label: 'Medium', color: 'bg-status-info-soft text-status-info border-status-info-rule' };
     case 'Low':
-      return { label: 'Low', color: 'bg-slate-100 text-slate-600 border-slate-200' };
+      return { label: 'Low', color: 'bg-paper-3 text-ink-muted border-rule' };
     default:
-      return { label: priority, color: 'bg-slate-100 text-slate-600 border-slate-200' };
+      return { label: priority, color: 'bg-paper-3 text-ink-muted border-rule' };
   }
 };

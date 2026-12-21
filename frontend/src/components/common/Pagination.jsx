@@ -8,10 +8,12 @@ export const Pagination = ({ pagination, onPageChange }) => {
   const { page, pages, total } = pagination;
 
   return (
-    <div className="flex items-center justify-between px-6 py-4 border-t border-slate-100 bg-white rounded-b-xl text-sm text-slate-500">
+    <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 px-5 py-3.5 border-t border-rule bg-paper text-[13px] text-ink-muted">
       <div>
-        Showing page <span className="font-semibold text-slate-700">{page}</span> of{' '}
-        <span className="font-semibold text-slate-700">{pages}</span> ({total} total records)
+        Page <span className="font-mono font-medium text-ink tabular-nums">{page}</span> of{' '}
+        <span className="font-mono font-medium text-ink tabular-nums">{pages}</span>
+        <span className="mx-2 text-rule-2">|</span>
+        <span className="font-mono tabular-nums">{total}</span> total records
       </div>
       <div className="flex items-center gap-2">
         <Button
@@ -30,7 +32,7 @@ export const Pagination = ({ pagination, onPageChange }) => {
           onClick={() => onPageChange(page + 1)}
         >
           Next
-          <ChevronRight className="w-4 h-4 ml-1" />
+          <ChevronRight className="w-3.5 h-3.5" strokeWidth={1.75} />
         </Button>
       </div>
     </div>

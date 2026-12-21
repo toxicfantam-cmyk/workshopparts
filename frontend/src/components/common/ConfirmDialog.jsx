@@ -7,34 +7,29 @@ export const ConfirmDialog = ({
   isOpen,
   onClose,
   onConfirm,
-  title = 'Confirm Action',
+  title = 'Confirm action',
   message = 'Are you sure you want to proceed?',
   confirmText = 'Confirm',
   confirmVariant = 'danger',
   loading = false,
 }) => {
   return (
-    <Modal isOpen={isOpen} onClose={onClose} maxWidth="max-w-md">
+    <Modal isOpen={isOpen} onClose={onClose} maxWidth="max-w-md" showClose={false}>
       <div className="flex items-start gap-4">
-        <div className="p-3 bg-rose-50 text-rose-600 rounded-xl shrink-0 border border-rose-100">
-          <AlertTriangle className="w-6 h-6" />
+        <div className="w-10 h-10 rounded-control bg-status-bad-soft border border-status-bad-rule text-status-bad flex items-center justify-center shrink-0">
+          <AlertTriangle className="w-5 h-5" strokeWidth={1.6} />
         </div>
-        <div>
-          <h3 className="text-base font-semibold text-slate-900">{title}</h3>
-          <p className="mt-1 text-sm text-slate-500 leading-relaxed">{message}</p>
+        <div className="min-w-0">
+          <h3 className="font-display text-xl font-medium text-ink tracking-[-0.015em]">{title}</h3>
+          <p className="mt-1.5 text-[13.5px] text-ink-muted leading-relaxed">{message}</p>
         </div>
       </div>
 
-      <div className="mt-6 flex justify-end gap-3 pt-4 border-t border-slate-100">
+      <div className="mt-6 flex justify-end gap-2.5 pt-4 border-t border-rule">
         <Button variant="secondary" size="md" onClick={onClose} disabled={loading}>
           Cancel
         </Button>
-        <Button
-          variant={confirmVariant}
-          size="md"
-          onClick={onConfirm}
-          loading={loading}
-        >
+        <Button variant={confirmVariant} size="md" onClick={onConfirm} loading={loading}>
           {confirmText}
         </Button>
       </div>

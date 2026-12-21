@@ -1,17 +1,5 @@
 import React, { useState, useEffect } from 'react';
-import {
-  Package,
-  IndianRupee,
-  AlertTriangle,
-  AlertCircle,
-  Wrench,
-  Clock,
-  ShoppingCart,
-  ArrowRight,
-  TrendingUp,
-  Plus,
-  RefreshCw,
-} from 'lucide-react';
+import { ArrowUpRight, Plus, RefreshCw, ShoppingCart } from 'lucide-react';
 import {
   ResponsiveContainer,
   BarChart,
@@ -22,7 +10,6 @@ import {
   PieChart,
   Pie,
   Cell,
-  Legend,
   CartesianGrid,
 } from 'recharts';
 import { dashboardAPI } from '../services/api';
@@ -30,18 +17,48 @@ import { StatCard } from '../components/common/StatCard';
 import { Button } from '../components/common/Button';
 import { Badge } from '../components/common/Badge';
 import { LoadingSkeleton } from '../components/common/LoadingSkeleton';
-import { formatCurrency, formatDate, getJobStatusConfig } from '../utils/formatters';
+import {
+  formatCurrency,
+  formatDate,
+  getJobStatusConfig,
+  getPartCategoryImage,
+} from '../utils/formatters';
 
 const PIE_COLORS = [
-  '#2563eb', // blue
-  '#7c3aed', // purple
-  '#059669', // emerald
-  '#d97706', // amber
-  '#dc2626', // rose
-  '#0891b2', // cyan
-  '#4f46e5', // indigo
-  '#64748b', // slate
+  '#161d2b',
+  '#a82a2a',
+  '#2a5482',
+  '#246348',
+  '#94621f',
+  '#566070',
+  '#5d7ea1',
+  '#8b5b5f',
 ];
+
+const ChartTooltip = ({ active, payload, label, formatter }) => {
+  if (!active || !payload || !payload.length) return null;
+  return (
+    <div className="bg-obsidian text-obsidian-ink px-3.5 py-2.5 rounded-control shadow-sheet text-[12px] border border-obsidian-rule">
+      {label && <div className="text-obsidian-muted mb-1 font-mono">{label}</div>}
+      <div className="space-y-1">
+        {payload.map((entry, idx) => (
+          <div key={idx} className="flex items-center justify-between gap-4">
+            <span className="flex items-center gap-2 text-obsidian-muted">
+              <span
+                className="w-2 h-2 rounded-[2px] shrink-0"
+                style={{ backgroundColor: entry.color || entry.payload?.fill }}
+              />
+              {entry.name}
+            </span>
+            <span className="font-mono font-medium tabular-nums text-obsidian-ink">
+              {formatter ? formatter(entry.value, entry.name, entry) : entry.value}
+            </span>
+          </div>
+        ))}
+      </div>
+    </div>
+  );
+};
 
 export const Dashboard = ({ onNavigate, onQuickAction }) => {
   const [data, setData] = useState(null);
@@ -66,274 +83,344 @@ export const Dashboard = ({ onNavigate, onQuickAction }) => {
   }, []);
 
   if (loading || !data) {
-    return <LoadingSkeleton rows={6} cols={4} />;
+    return <LoadingSkeleton rows={7} cols={4} />;
   }
 
   const { stats, charts, criticalAlerts, recentJobs, recentMovements } = data;
+  const totalAlerts = stats.lowStockCount + stats.outOfStockCount;
 
   return (
-    <div className="space-y-6">
-      {/* Top Welcome & Quick Actions Bar */}
-      <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4 bg-white p-5 rounded-2xl border border-slate-200/80 shadow-2xs">
-        <div>
-          <h2 className="text-xl font-bold tracking-tight text-slate-900">Workshop Operational Dashboard</h2>
-          <p className="text-xs text-slate-500 mt-0.5">
-            Real-time stock valuation, job bottlenecks & component movement metrics
-          </p>
-        </div>
-        <div className="flex items-center gap-2 w-full sm:w-auto">
-          <Button
-            variant="secondary"
-            size="sm"
-            onClick={fetchDashboard}
-            icon={RefreshCw}
-            className="flex-1 sm:flex-none"
-          >
-            Refresh
-          </Button>
-          <Button
-            variant="blue"
-            size="sm"
-            onClick={() => onQuickAction('new_job')}
-            icon={Plus}
-            className="flex-1 sm:flex-none"
-          >
-            New Job
-          </Button>
-          <Button
-            variant="primary"
-            size="sm"
-            onClick={() => onQuickAction('new_po')}
-            icon={ShoppingCart}
-            className="flex-1 sm:flex-none"
-          >
-            Order Parts
-          </Button>
-        </div>
-      </div>
+    <div className="space-y-8 animate-sheet-in">
+      {/* Editorial Atelier Masthead */}
+      <section className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-stretch wp-panel overflow-hidden">
+        <div className="lg:col-span-7 p-6 sm:p-8 flex flex-col justify-between min-w-0">
+          <div>
+            <h2 className="font-display text-[2rem] sm:text-[2.45rem] font-normal tracking-[-0.025em] leading-[1.08] text-ink max-w-[19ch]">
+              Workshop inventory at a glance.
+            </h2>
+            <p className="mt-3 text-[14.5px] text-ink-muted leading-relaxed max-w-[46ch]">
+              {stats.waitingForPartsJobsCount > 0
+                ? `${stats.waitingForPartsJobsCount} repair job${stats.waitingForPartsJobsCount === 1 ? ' is' : 's are'} currently held waiting for spare parts, with ${totalAlerts} SKUs at or below minimum stock threshold.`
+                : `All active repair jobs have their required parts reserved. ${totalAlerts} SKUs are below minimum buffer level.`}
+            </p>
+          </div>
 
-      {/* KPI Cards Grid */}
-      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+          <div className="mt-7 pt-5 border-t border-rule flex flex-wrap items-center justify-between gap-4">
+            <div className="flex flex-wrap items-center gap-2.5">
+              <Button
+                variant="accent"
+                size="md"
+                onClick={() => onQuickAction('new_job')}
+                icon={Plus}
+              >
+                New repair job
+              </Button>
+              <Button
+                variant="secondary"
+                size="md"
+                onClick={() => onQuickAction('new_po')}
+                icon={ShoppingCart}
+              >
+                Create order
+              </Button>
+              <Button
+                variant="ghost"
+                size="md"
+                onClick={fetchDashboard}
+                icon={RefreshCw}
+              >
+                Refresh
+              </Button>
+            </div>
+            <span className="text-[12.5px] text-ink-muted">
+              <span className="font-mono text-ink tabular-nums">{stats.totalPartsCount}</span> SKUs indexed
+            </span>
+          </div>
+        </div>
+
+        <div className="lg:col-span-5 relative min-h-[200px] lg:min-h-[240px] bg-paper-3 border-t lg:border-t-0 lg:border-l border-rule overflow-hidden">
+          <img
+            src="/images/workshop-banner.jpg"
+            alt="Precision brake rotor, aluminum filter housing, brass fittings, and ceramic pads on limestone bench"
+            width="1280"
+            height="720"
+            className="w-full h-full object-cover object-center"
+          />
+        </div>
+      </section>
+
+      {/* Single-Surface Hairline KPI Register */}
+      <section className="wp-panel overflow-hidden grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 sm:divide-x divide-rule">
         <StatCard
-          title="Total Stock Value"
+          index="01"
+          title="Stock valuation"
           value={formatCurrency(stats.totalStockValue)}
-          subtext={`${stats.totalStockUnits} total units in inventory`}
-          icon={IndianRupee}
-          color="blue"
+          subtext={`${stats.totalStockUnits} physical units on shelf`}
+          tone="default"
           onClick={() => onNavigate('reports')}
         />
         <StatCard
-          title="Jobs Waiting for Parts"
+          index="02"
+          title="Jobs waiting for parts"
           value={stats.waitingForPartsJobsCount}
-          subtext="Repair jobs blocked by shortages"
-          icon={Clock}
-          color={stats.waitingForPartsJobsCount > 0 ? 'rose' : 'emerald'}
+          subtext="Repair tickets blocked by shortage"
+          tone={stats.waitingForPartsJobsCount > 0 ? 'bad' : 'ok'}
           onClick={() => onNavigate('alerts')}
         />
         <StatCard
-          title="Stock Alerts"
-          value={stats.lowStockCount + stats.outOfStockCount}
-          subtext={`${stats.outOfStockCount} out of stock • ${stats.lowStockCount} low`}
-          icon={AlertTriangle}
-          color="amber"
+          index="03"
+          title="Reorder alerts"
+          value={totalAlerts}
+          subtext={`${stats.outOfStockCount} out of stock, ${stats.lowStockCount} low`}
+          tone={stats.outOfStockCount > 0 ? 'warn' : 'ok'}
           onClick={() => onNavigate('alerts')}
         />
         <StatCard
-          title="Active Repair Jobs"
+          index="04"
+          title="Active repair jobs"
           value={stats.activeRepairJobsCount}
-          subtext={`${stats.pendingPurchaseRequestsCount} pending purchase requests`}
-          icon={Wrench}
-          color="indigo"
+          subtext={`${stats.pendingPurchaseRequestsCount} open purchase requests`}
+          tone="default"
           onClick={() => onNavigate('jobs')}
         />
-      </div>
+      </section>
 
       {/* Charts Row */}
-      <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
-        {/* Monthly Stock Movements (2 cols) */}
-        <div className="lg:col-span-2 bg-white p-6 rounded-2xl border border-slate-200/80 shadow-2xs">
-          <div className="flex items-center justify-between mb-4">
+      <section className="grid grid-cols-1 lg:grid-cols-12 gap-6">
+        <div className="lg:col-span-7 wp-panel p-6 flex flex-col min-w-0">
+          <div className="flex items-start justify-between gap-4 pb-4 border-b border-rule mb-5">
             <div>
-              <h3 className="text-sm font-bold text-slate-900 tracking-tight">Stock Movements (Received vs Issued)</h3>
-              <p className="text-xs text-slate-500">Component inflows and consumption volume over time</p>
+              <h3 className="font-display text-[1.25rem] font-medium tracking-[-0.015em] text-ink">
+                Stock movement volume
+              </h3>
+              <p className="text-[12.5px] text-ink-muted mt-0.5">
+                Units received against units issued to service bays
+              </p>
             </div>
             <button
+              type="button"
               onClick={() => onNavigate('inventory')}
-              className="text-xs font-semibold text-blue-600 hover:text-blue-800 flex items-center gap-1"
+              className="wp-link shrink-0"
             >
-              View Log <ArrowRight className="w-3.5 h-3.5" />
+              <span>Full ledger</span>
+              <ArrowUpRight className="w-3.5 h-3.5" strokeWidth={1.75} />
             </button>
           </div>
 
-          <div className="h-64 w-full">
+          <div className="flex items-center gap-5 mb-4 text-[12px] text-ink-2">
+            <span className="inline-flex items-center gap-2">
+              <span className="w-2.5 h-2.5 rounded-[2px] bg-[var(--chart-1)]" />
+              Received
+            </span>
+            <span className="inline-flex items-center gap-2">
+              <span className="w-2.5 h-2.5 rounded-[2px] bg-[var(--chart-2)]" />
+              Issued
+            </span>
+          </div>
+
+          <div className="h-[248px] w-full">
             <ResponsiveContainer width="100%" height="100%">
-              <BarChart data={charts.movementChartData} margin={{ top: 10, right: 10, left: -20, bottom: 0 }}>
-                <CartesianGrid strokeDasharray="3 3" stroke="#f1f5f9" vertical={false} />
-                <XAxis dataKey="month" tick={{ fontSize: 11, fill: '#64748b' }} axisLine={false} tickLine={false} />
-                <YAxis tick={{ fontSize: 11, fill: '#64748b' }} axisLine={false} tickLine={false} />
-                <Tooltip
-                  contentStyle={{
-                    backgroundColor: '#0f172a',
-                    border: 'none',
-                    borderRadius: '8px',
-                    color: '#fff',
-                    fontSize: '12px',
-                  }}
+              <BarChart
+                data={charts.movementChartData}
+                margin={{ top: 8, right: 6, left: -18, bottom: 0 }}
+                barGap={6}
+              >
+                <CartesianGrid strokeDasharray="2 3" stroke="#d9dfe8" vertical={false} />
+                <XAxis
+                  dataKey="month"
+                  tick={{ fontSize: 11, fill: '#5b6472', fontFamily: 'IBM Plex Mono' }}
+                  axisLine={{ stroke: '#d9dfe8' }}
+                  tickLine={false}
                 />
-                <Legend wrapperStyle={{ fontSize: '12px', paddingTop: '10px' }} />
-                <Bar dataKey="received" name="Stock Received" fill="#2563eb" radius={[4, 4, 0, 0]} />
-                <Bar dataKey="issued" name="Stock Issued" fill="#059669" radius={[4, 4, 0, 0]} />
+                <YAxis
+                  tick={{ fontSize: 11, fill: '#5b6472', fontFamily: 'IBM Plex Mono' }}
+                  axisLine={false}
+                  tickLine={false}
+                />
+                <Tooltip content={<ChartTooltip />} cursor={{ fill: 'oklch(94.4% 0.006 252 / 0.7)' }} />
+                <Bar dataKey="received" name="Received" fill="#161d2b" radius={[3, 3, 0, 0]} maxBarSize={38} />
+                <Bar dataKey="issued" name="Issued" fill="#a82a2a" radius={[3, 3, 0, 0]} maxBarSize={38} />
               </BarChart>
             </ResponsiveContainer>
           </div>
         </div>
 
-        {/* Inventory Category Distribution Donut (1 col) */}
-        <div className="bg-white p-6 rounded-2xl border border-slate-200/80 shadow-2xs">
-          <div className="flex items-center justify-between mb-4">
-            <div>
-              <h3 className="text-sm font-bold text-slate-900 tracking-tight">Inventory by Category</h3>
-              <p className="text-xs text-slate-500">Stock distribution across systems</p>
-            </div>
+        <div className="lg:col-span-5 wp-panel p-6 flex flex-col min-w-0">
+          <div className="pb-4 border-b border-rule mb-5">
+            <h3 className="font-display text-[1.25rem] font-medium tracking-[-0.015em] text-ink">
+              Inventory by category
+            </h3>
+            <p className="text-[12.5px] text-ink-muted mt-0.5">
+              Distribution of SKUs and stock value
+            </p>
           </div>
 
-          <div className="h-64 w-full flex items-center justify-center">
-            <ResponsiveContainer width="100%" height="100%">
-              <PieChart>
-                <Pie
-                  data={charts.categoryDistribution}
-                  cx="50%"
-                  cy="50%"
-                  innerRadius={55}
-                  outerRadius={80}
-                  paddingAngle={3}
-                  dataKey="count"
-                  nameKey="category"
-                >
-                  {charts.categoryDistribution.map((entry, index) => (
-                    <Cell key={`cell-${index}`} fill={PIE_COLORS[index % PIE_COLORS.length]} />
-                  ))}
-                </Pie>
-                <Tooltip
-                  formatter={(val, name, item) => [`${val} parts (${formatCurrency(item.payload.value)})`, name]}
-                  contentStyle={{
-                    backgroundColor: '#0f172a',
-                    border: 'none',
-                    borderRadius: '8px',
-                    color: '#fff',
-                    fontSize: '12px',
-                  }}
-                />
-                <Legend
-                  layout="horizontal"
-                  verticalAlign="bottom"
-                  align="center"
-                  wrapperStyle={{ fontSize: '11px', paddingTop: '10px' }}
-                />
-              </PieChart>
-            </ResponsiveContainer>
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 items-center flex-1">
+            <div className="h-[210px] w-full">
+              <ResponsiveContainer width="100%" height="100%">
+                <PieChart>
+                  <Pie
+                    data={charts.categoryDistribution}
+                    cx="50%"
+                    cy="50%"
+                    innerRadius={56}
+                    outerRadius={82}
+                    paddingAngle={2}
+                    dataKey="count"
+                    nameKey="category"
+                    stroke="none"
+                  >
+                    {charts.categoryDistribution.map((_, index) => (
+                      <Cell key={`cell-${index}`} fill={PIE_COLORS[index % PIE_COLORS.length]} />
+                    ))}
+                  </Pie>
+                  <Tooltip
+                    content={
+                      <ChartTooltip
+                        formatter={(val, _name, item) =>
+                          `${val} SKUs (${formatCurrency(item.payload.value)})`
+                        }
+                      />
+                    }
+                  />
+                </PieChart>
+              </ResponsiveContainer>
+            </div>
+
+            <div className="divide-y divide-rule text-[12px]">
+              {charts.categoryDistribution.slice(0, 6).map((cat, idx) => (
+                <div key={cat.category} className="flex items-center justify-between py-1.5 gap-2">
+                  <span className="flex items-center gap-2 text-ink-2 truncate">
+                    <span
+                      className="w-2 h-2 rounded-[2px] shrink-0"
+                      style={{ backgroundColor: PIE_COLORS[idx % PIE_COLORS.length] }}
+                    />
+                    <span className="truncate">{cat.category}</span>
+                  </span>
+                  <span className="font-mono text-ink tabular-nums shrink-0">{cat.count}</span>
+                </div>
+              ))}
+            </div>
           </div>
         </div>
-      </div>
+      </section>
 
-      {/* Repair Job Status Breakdown & Critical Shortages Banner */}
-      <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
-        {/* Job Status Chart */}
-        <div className="bg-white p-6 rounded-2xl border border-slate-200/80 shadow-2xs">
-          <div className="flex items-center justify-between mb-4">
+      {/* Pipeline & Immediate Inventory Attention */}
+      <section className="grid grid-cols-1 lg:grid-cols-12 gap-6">
+        <div className="lg:col-span-5 wp-panel p-6 flex flex-col min-w-0">
+          <div className="flex items-start justify-between gap-4 pb-4 border-b border-rule mb-5">
             <div>
-              <h3 className="text-sm font-bold text-slate-900 tracking-tight">Repair Job Pipeline</h3>
-              <p className="text-xs text-slate-500">Current status of all open workshop tickets</p>
+              <h3 className="font-display text-[1.25rem] font-medium tracking-[-0.015em] text-ink">
+                Repair job pipeline
+              </h3>
+              <p className="text-[12.5px] text-ink-muted mt-0.5">
+                Tickets by current workshop stage
+              </p>
             </div>
             <button
+              type="button"
               onClick={() => onNavigate('jobs')}
-              className="text-xs font-semibold text-blue-600 hover:text-blue-800 flex items-center gap-1"
+              className="wp-link shrink-0"
             >
-              All Jobs <ArrowRight className="w-3.5 h-3.5" />
+              <span>All jobs</span>
+              <ArrowUpRight className="w-3.5 h-3.5" strokeWidth={1.75} />
             </button>
           </div>
 
-          <div className="h-56 w-full">
+          <div className="h-[235px] w-full">
             <ResponsiveContainer width="100%" height="100%">
               <BarChart
                 layout="vertical"
                 data={charts.jobStatusData}
-                margin={{ top: 5, right: 20, left: 20, bottom: 5 }}
+                margin={{ top: 4, right: 16, left: 6, bottom: 4 }}
               >
-                <CartesianGrid strokeDasharray="3 3" horizontal={false} stroke="#f1f5f9" />
-                <XAxis type="number" tick={{ fontSize: 10, fill: '#64748b' }} axisLine={false} />
+                <CartesianGrid strokeDasharray="2 3" horizontal={false} stroke="#dfd9ce" />
+                <XAxis
+                  type="number"
+                  allowDecimals={false}
+                  tick={{ fontSize: 11, fill: '#636873', fontFamily: 'IBM Plex Mono' }}
+                  axisLine={{ stroke: '#dfd9ce' }}
+                  tickLine={false}
+                />
                 <YAxis
                   type="category"
                   dataKey="status"
-                  tick={{ fontSize: 11, fill: '#334155' }}
-                  width={90}
+                  tick={{ fontSize: 11.5, fill: '#2a303c', fontFamily: 'Host Grotesk' }}
+                  width={116}
                   axisLine={false}
+                  tickLine={false}
                 />
-                <Tooltip
-                  contentStyle={{
-                    backgroundColor: '#0f172a',
-                    border: 'none',
-                    borderRadius: '8px',
-                    color: '#fff',
-                    fontSize: '12px',
-                  }}
-                />
-                <Bar dataKey="count" fill="#4f46e5" radius={[0, 4, 4, 0]} barSize={14} />
+                <Tooltip content={<ChartTooltip />} cursor={{ fill: 'oklch(94.4% 0.008 78 / 0.65)' }} />
+                <Bar dataKey="count" name="Jobs" fill="#2a5482" radius={[0, 3, 3, 0]} barSize={16} />
               </BarChart>
             </ResponsiveContainer>
           </div>
         </div>
 
-        {/* Low-stock & Urgent Shortages (2 cols) */}
-        <div className="lg:col-span-2 bg-white p-6 rounded-2xl border border-slate-200/80 shadow-2xs">
-          <div className="flex items-center justify-between mb-4">
+        <div className="lg:col-span-7 wp-panel overflow-hidden flex flex-col min-w-0">
+          <div className="flex items-start justify-between gap-4 px-6 py-5 border-b border-rule">
             <div>
-              <h3 className="text-sm font-bold text-slate-900 tracking-tight">Immediate Inventory Attention</h3>
-              <p className="text-xs text-slate-500">Items below minimum stock threshold</p>
+              <h3 className="font-display text-[1.25rem] font-medium tracking-[-0.015em] text-ink">
+                Low-stock attention
+              </h3>
+              <p className="text-[12.5px] text-ink-muted mt-0.5">
+                Parts at or below minimum shelf threshold
+              </p>
             </div>
-            <Button
-              variant="outline"
-              size="sm"
-              onClick={() => onNavigate('alerts')}
-            >
-              View All Alerts ({stats.lowStockCount + stats.outOfStockCount})
+            <Button variant="secondary" size="sm" onClick={() => onNavigate('alerts')}>
+              All alerts ({totalAlerts})
             </Button>
           </div>
 
-          <div className="overflow-x-auto">
-            <table className="w-full text-left text-xs">
-              <thead className="bg-slate-50 text-slate-500 uppercase tracking-wider font-semibold border-y border-slate-100">
+          <div className="overflow-x-auto flex-1">
+            <table className="w-full text-left border-collapse">
+              <thead className="wp-table-head">
                 <tr>
-                  <th className="py-2.5 px-3">Part Details</th>
-                  <th className="py-2.5 px-3">Category</th>
-                  <th className="py-2.5 px-3">Available</th>
-                  <th className="py-2.5 px-3">Min Level</th>
-                  <th className="py-2.5 px-3 text-right">Action</th>
+                  <th>Part</th>
+                  <th className="text-right">Available</th>
+                  <th className="text-right">Minimum</th>
+                  <th className="text-right">Action</th>
                 </tr>
               </thead>
-              <tbody className="divide-y divide-slate-100">
+              <tbody>
                 {criticalAlerts.map((item) => (
-                  <tr key={item._id} className="hover:bg-slate-50/60 transition-colors">
-                    <td className="py-2.5 px-3">
-                      <div className="font-semibold text-slate-800">{item.name}</div>
-                      <div className="font-mono text-[10px] text-slate-400">{item.sku}</div>
+                  <tr key={item._id} className="wp-table-row">
+                    <td className="py-3 px-4">
+                      <div className="flex items-center gap-3 min-w-0">
+                        <img
+                          src={getPartCategoryImage(item.category)}
+                          alt=""
+                          width="38"
+                          height="38"
+                          className="w-[38px] h-[38px] rounded-control object-cover border border-rule shrink-0 bg-paper-3"
+                        />
+                        <div className="min-w-0">
+                          <div className="text-[13.5px] font-medium text-ink truncate">
+                            {item.name}
+                          </div>
+                          <div className="font-mono text-[11.5px] text-ink-muted">
+                            {item.sku}
+                          </div>
+                        </div>
+                      </div>
                     </td>
-                    <td className="py-2.5 px-3 text-slate-600">{item.category}</td>
-                    <td className="py-2.5 px-3">
+                    <td className="py-3 px-4 text-right">
                       {item.isOut ? (
-                        <span className="font-bold text-rose-600 bg-rose-50 px-2 py-0.5 rounded-full border border-rose-200">
-                          0 Out of Stock
-                        </span>
+                        <Badge variant="bg-status-bad-soft text-status-bad border-status-bad-rule">
+                          0 out of stock
+                        </Badge>
                       ) : (
-                        <span className="font-semibold text-amber-600 bg-amber-50 px-2 py-0.5 rounded-full border border-amber-200">
-                          {item.available} Low
-                        </span>
+                        <Badge variant="bg-status-warn-soft text-status-warn border-status-warn-rule">
+                          {item.available} low
+                        </Badge>
                       )}
                     </td>
-                    <td className="py-2.5 px-3 font-medium text-slate-600">{item.minimumStockLevel}</td>
-                    <td className="py-2.5 px-3 text-right">
+                    <td className="py-3 px-4 text-right font-mono text-[13px] text-ink-2 tabular-nums">
+                      {item.minimumStockLevel}
+                    </td>
+                    <td className="py-3 px-4 text-right">
                       <Button
-                        variant="blue"
+                        variant="outline"
                         size="sm"
                         onClick={() => onQuickAction('new_po', { partId: item._id })}
                       >
@@ -346,96 +433,119 @@ export const Dashboard = ({ onNavigate, onQuickAction }) => {
             </table>
           </div>
         </div>
-      </div>
+      </section>
 
-      {/* Bottom Row: Recent Repair Jobs & Recent Stock Movements */}
-      <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
-        {/* Recent Repair Jobs */}
-        <div className="bg-white p-6 rounded-2xl border border-slate-200/80 shadow-2xs">
-          <div className="flex items-center justify-between mb-4">
-            <h3 className="text-sm font-bold text-slate-900 tracking-tight">Recent Repair Jobs</h3>
+      {/* Bottom Registers: Recent Jobs & Stock Movements */}
+      <section className="grid grid-cols-1 lg:grid-cols-2 gap-6">
+        <div className="wp-panel p-6 min-w-0">
+          <div className="flex items-start justify-between gap-4 pb-4 border-b border-rule mb-2">
+            <div>
+              <h3 className="font-display text-[1.25rem] font-medium tracking-[-0.015em] text-ink">
+                Recent repair jobs
+              </h3>
+              <p className="text-[12.5px] text-ink-muted mt-0.5">
+                Latest updated service bay tickets
+              </p>
+            </div>
             <button
+              type="button"
               onClick={() => onNavigate('jobs')}
-              className="text-xs font-semibold text-blue-600 hover:text-blue-800 flex items-center gap-1"
+              className="wp-link shrink-0"
             >
-              View All <ArrowRight className="w-3.5 h-3.5" />
+              <span>View all</span>
+              <ArrowUpRight className="w-3.5 h-3.5" strokeWidth={1.75} />
             </button>
           </div>
 
-          <div className="space-y-3">
+          <div className="divide-y divide-rule">
             {recentJobs.map((job) => {
               const statusCfg = getJobStatusConfig(job.status);
               return (
-                <div
+                <button
+                  type="button"
                   key={job._id}
                   onClick={() => onNavigate('jobs', job._id)}
-                  className="flex items-center justify-between p-3 rounded-xl border border-slate-100 hover:border-slate-200 hover:bg-slate-50/50 cursor-pointer transition-all"
+                  className="w-full py-3.5 px-2 -mx-2 rounded-control flex items-center justify-between gap-4 hover:bg-paper transition-colors duration-[120ms] text-left"
                 >
-                  <div>
-                    <div className="flex items-center gap-2">
-                      <span className="font-bold text-sm text-slate-900">{job.jobId}</span>
-                      <span className="text-xs text-slate-600">• {job.customerName}</span>
+                  <div className="min-w-0">
+                    <div className="flex items-baseline gap-2.5 flex-wrap">
+                      <span className="font-mono text-[13px] font-medium text-ink">
+                        {job.jobId}
+                      </span>
+                      <span className="text-[13.5px] font-medium text-ink-2 truncate">
+                        {job.customerName}
+                      </span>
                     </div>
-                    <div className="text-xs text-slate-500 mt-0.5">
-                      {job.registrationNumber} ({job.vehicleDetails?.make} {job.vehicleDetails?.model})
+                    <div className="text-[12px] text-ink-muted mt-0.5 flex items-center gap-2.5">
+                      <span className="font-mono">{job.registrationNumber}</span>
+                      <span>
+                        {job.vehicleDetails?.make} {job.vehicleDetails?.model}
+                      </span>
                     </div>
                   </div>
                   <Badge variant={statusCfg.color}>{statusCfg.label}</Badge>
-                </div>
+                </button>
               );
             })}
           </div>
         </div>
 
-        {/* Recent Stock Movements */}
-        <div className="bg-white p-6 rounded-2xl border border-slate-200/80 shadow-2xs">
-          <div className="flex items-center justify-between mb-4">
-            <h3 className="text-sm font-bold text-slate-900 tracking-tight">Recent Inventory Movements</h3>
+        <div className="wp-panel p-6 min-w-0">
+          <div className="flex items-start justify-between gap-4 pb-4 border-b border-rule mb-2">
+            <div>
+              <h3 className="font-display text-[1.25rem] font-medium tracking-[-0.015em] text-ink">
+                Recent movements
+              </h3>
+              <p className="text-[12.5px] text-ink-muted mt-0.5">
+                Immutable receipts, reservations and issues
+              </p>
+            </div>
             <button
+              type="button"
               onClick={() => onNavigate('inventory')}
-              className="text-xs font-semibold text-blue-600 hover:text-blue-800 flex items-center gap-1"
+              className="wp-link shrink-0"
             >
-              Audit Trail <ArrowRight className="w-3.5 h-3.5" />
+              <span>Audit trail</span>
+              <ArrowUpRight className="w-3.5 h-3.5" strokeWidth={1.75} />
             </button>
           </div>
 
-          <div className="space-y-3">
+          <div className="divide-y divide-rule">
             {recentMovements.map((mov) => {
-              const isReceived = mov.type === 'RECEIVED';
-              const isIssued = mov.type === 'ISSUED';
-              const isReserved = mov.type === 'RESERVED';
+              const isReceived = mov.type === 'RECEIVED' || mov.type === 'ADJUSTMENT_INCREASE';
+              const isIssued = mov.type === 'ISSUED' || mov.type === 'ADJUSTMENT_DECREASE';
+              const badgeColor = isReceived
+                ? 'bg-status-ok-soft text-status-ok border-status-ok-rule'
+                : isIssued
+                ? 'bg-status-info-soft text-status-info border-status-info-rule'
+                : 'bg-status-warn-soft text-status-warn border-status-warn-rule';
+
               return (
                 <div
                   key={mov._id}
-                  className="flex items-center justify-between p-3 rounded-xl border border-slate-100 bg-slate-50/40"
+                  className="py-3.5 flex items-center justify-between gap-4"
                 >
-                  <div>
-                    <div className="font-semibold text-xs text-slate-900">{mov.partName}</div>
-                    <div className="text-[11px] text-slate-500 mt-0.5">
-                      {mov.movementId} • {formatDate(mov.createdAt)} • Ref: {mov.referenceId || 'N/A'}
+                  <div className="min-w-0">
+                    <div className="text-[13.5px] font-medium text-ink truncate">
+                      {mov.partName}
+                    </div>
+                    <div className="text-[12px] text-ink-muted mt-0.5 flex flex-wrap items-center gap-x-2.5 gap-y-0.5">
+                      <span className="font-mono">{mov.movementId}</span>
+                      <span>{formatDate(mov.createdAt)}</span>
+                      {mov.referenceId && (
+                        <span className="font-mono text-ink-2">{mov.referenceId}</span>
+                      )}
                     </div>
                   </div>
-                  <div className="text-right">
-                    <span
-                      className={`text-xs font-bold px-2 py-0.5 rounded-full ${
-                        isReceived
-                          ? 'bg-emerald-50 text-emerald-700 border border-emerald-200'
-                          : isIssued
-                          ? 'bg-blue-50 text-blue-700 border border-blue-200'
-                          : isReserved
-                          ? 'bg-amber-50 text-amber-700 border border-amber-200'
-                          : 'bg-purple-50 text-purple-700 border border-purple-200'
-                      }`}
-                    >
-                      {isReceived ? `+${mov.quantity}` : `-${mov.quantity}`} {mov.type}
-                    </span>
-                  </div>
+                  <Badge variant={badgeColor} className="font-mono tabular-nums">
+                    {isReceived ? `+${mov.quantity}` : `-${mov.quantity}`} {mov.type.toLowerCase().replace('_', ' ')}
+                  </Badge>
                 </div>
               );
             })}
           </div>
         </div>
-      </div>
+      </section>
     </div>
   );
 };

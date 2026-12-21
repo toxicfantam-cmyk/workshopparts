@@ -1,43 +1,38 @@
 import React from 'react';
-import { PackagePlus, Wrench, ShoppingCart, ArrowDownLeft, Sliders } from 'lucide-react';
+import { PackagePlus, Wrench, ShoppingCart, ArrowDownLeft, Sliders, ArrowUpRight } from 'lucide-react';
 import { Modal } from '../common/Modal';
 
 export const QuickActionsModal = ({ isOpen, onClose, onSelectAction }) => {
   const actions = [
     {
       id: 'new_job',
-      title: 'New Repair Job',
-      description: 'Book customer vehicle, assign technician & check required parts availability',
+      title: 'New repair job',
+      description: 'Log vehicle intake, assign technician, and verify required parts stock.',
       icon: Wrench,
-      color: 'bg-blue-50 text-blue-600 border-blue-200',
     },
     {
       id: 'new_part',
-      title: 'Add Spare Part',
-      description: 'Create a new SKU with storage location, supplier & threshold alert levels',
+      title: 'Add spare part',
+      description: 'Register a new SKU with bin coordinates, supplier, and alert threshold.',
       icon: PackagePlus,
-      color: 'bg-emerald-50 text-emerald-600 border-emerald-200',
     },
     {
       id: 'new_po',
-      title: 'Create Purchase Request',
-      description: 'Order stock from suppliers to replenish low inventory or resolve job shortages',
+      title: 'Create purchase request',
+      description: 'Generate an order for low-stock items or repair job shortages.',
       icon: ShoppingCart,
-      color: 'bg-amber-50 text-amber-600 border-amber-200',
     },
     {
       id: 'receive_stock',
-      title: 'Receive Stock Delivery',
-      description: 'Log delivered spare parts against purchase orders & auto-reserve for waiting jobs',
+      title: 'Receive stock delivery',
+      description: 'Record delivered units and auto-reserve stock for waiting jobs.',
       icon: ArrowDownLeft,
-      color: 'bg-purple-50 text-purple-600 border-purple-200',
     },
     {
       id: 'adjust_stock',
-      title: 'Manual Stock Adjustment',
-      description: 'Record cycle count variances, damaged stock, or manual audit corrections',
+      title: 'Manual stock adjustment',
+      description: 'Audit cycle count variances, returns, or damaged inventory write-offs.',
       icon: Sliders,
-      color: 'bg-slate-50 text-slate-700 border-slate-200',
     },
   ];
 
@@ -45,31 +40,35 @@ export const QuickActionsModal = ({ isOpen, onClose, onSelectAction }) => {
     <Modal
       isOpen={isOpen}
       onClose={onClose}
-      title="Quick Actions"
-      subtitle="Select an operation to perform immediately"
+      title="Quick actions"
+      subtitle="Jump straight into a workshop or inventory workflow"
       maxWidth="max-w-lg"
     >
-      <div className="grid grid-cols-1 gap-2.5">
+      <div className="divide-y divide-rule -my-2">
         {actions.map((act) => {
           const Icon = act.icon;
           return (
             <button
+              type="button"
               key={act.id}
               onClick={() => {
                 onClose();
                 onSelectAction(act.id);
               }}
-              className="flex items-start gap-4 p-3.5 rounded-xl border border-slate-200/90 hover:border-slate-300 hover:bg-slate-50/80 transition-all text-left group"
+              className="w-full flex items-center justify-between gap-4 py-3.5 px-2 -mx-2 hover:bg-paper transition-colors duration-[120ms] text-left group rounded-control"
             >
-              <div className={`p-2.5 rounded-xl border ${act.color} shrink-0`}>
-                <Icon className="w-5 h-5" />
+              <div className="flex items-start gap-3.5 min-w-0">
+                <div className="w-9 h-9 rounded-control bg-paper-3 border border-rule text-ink-2 group-hover:text-accent group-hover:border-accent-rule flex items-center justify-center shrink-0 transition-colors duration-[120ms]">
+                  <Icon className="w-4 h-4" strokeWidth={1.65} />
+                </div>
+                <div className="min-w-0">
+                  <div className="text-[14px] font-medium text-ink group-hover:text-accent transition-colors duration-[120ms]">
+                    {act.title}
+                  </div>
+                  <p className="text-[12.5px] text-ink-muted mt-0.5 leading-snug">{act.description}</p>
+                </div>
               </div>
-              <div>
-                <h4 className="text-sm font-semibold text-slate-900 group-hover:text-blue-600 transition-colors">
-                  {act.title}
-                </h4>
-                <p className="text-xs text-slate-500 mt-0.5 leading-relaxed">{act.description}</p>
-              </div>
+              <ArrowUpRight className="w-4 h-4 text-ink-subtle group-hover:text-accent shrink-0 transition-colors duration-[120ms]" />
             </button>
           );
         })}

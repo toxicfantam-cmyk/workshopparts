@@ -10,53 +10,51 @@ export const NotificationProvider = ({ children }) => {
     setToasts((prev) => prev.filter((t) => t.id !== id));
   }, []);
 
-  const showToast = useCallback((message, type = 'info', duration = 4000) => {
-    const id = Date.now().toString() + Math.random().toString(36).substring(2, 6);
-    const newToast = { id, message, type };
-
-    setToasts((prev) => [...prev, newToast]);
-
-    if (duration > 0) {
-      setTimeout(() => {
-        removeToast(id);
-      }, duration);
-    }
-  }, [removeToast]);
+  const showToast = useCallback(
+    (message, type = 'info', duration = 4200) => {
+      const id = Date.now().toString() + Math.random().toString(36).substring(2, 6);
+      setToasts((prev) => [...prev, { id, message, type }]);
+      if (duration > 0) {
+        setTimeout(() => removeToast(id), duration);
+      }
+    },
+    [removeToast]
+  );
 
   return (
     <NotificationContext.Provider value={{ showToast, removeToast }}>
       {children}
-      {/* Toast viewport */}
-      <div className="fixed bottom-5 right-5 z-50 flex flex-col gap-2 max-w-md w-full pointer-events-none px-4 sm:px-0">
+      <div className="fixed bottom-5 right-5 z-[60] flex flex-col gap-2 max-w-sm w-full pointer-events-none px-4 sm:px-0">
         {toasts.map((toast) => {
-          let bgColor = 'bg-white border-slate-200 text-slate-800';
-          let icon = <Info className="w-5 h-5 text-blue-500 shrink-0" />;
+          let borderClass = 'border-rule';
+          let icon = <Info className="w-4 h-4 text-status-info shrink-0 mt-0.5" strokeWidth={1.75} />;
 
           if (toast.type === 'success') {
-            bgColor = 'bg-white border-emerald-200 text-slate-850';
-            icon = <CheckCircle2 className="w-5 h-5 text-emerald-600 shrink-0" />;
+            borderClass = 'border-status-ok-rule';
+            icon = <CheckCircle2 className="w-4 h-4 text-status-ok shrink-0 mt-0.5" strokeWidth={1.75} />;
           } else if (toast.type === 'error') {
-            bgColor = 'bg-white border-rose-200 text-slate-850';
-            icon = <AlertCircle className="w-5 h-5 text-rose-600 shrink-0" />;
+            borderClass = 'border-status-bad-rule';
+            icon = <AlertCircle className="w-4 h-4 text-status-bad shrink-0 mt-0.5" strokeWidth={1.75} />;
           } else if (toast.type === 'warning') {
-            bgColor = 'bg-white border-amber-200 text-slate-850';
-            icon = <AlertTriangle className="w-5 h-5 text-amber-500 shrink-0" />;
+            borderClass = 'border-status-warn-rule';
+            icon = <AlertTriangle className="w-4 h-4 text-status-warn shrink-0 mt-0.5" strokeWidth={1.75} />;
           }
 
           return (
             <div
               key={toast.id}
-              className={`pointer-events-auto flex items-start gap-3 p-4 rounded-xl shadow-lg border ${bgColor} transition-all duration-300 animate-slide-in`}
+              role="status"
+              className={`pointer-events-auto flex items-start gap-3 p-3.5 rounded-card shadow-sheet bg-paper-2 border ${borderClass} text-ink animate-sheet-in`}
             >
               {icon}
-              <div className="flex-1 text-sm font-medium leading-5">
-                {toast.message}
-              </div>
+              <div className="flex-1 text-[13px] font-medium leading-snug">{toast.message}</div>
               <button
+                type="button"
+                aria-label="Dismiss notification"
                 onClick={() => removeToast(toast.id)}
-                className="text-slate-400 hover:text-slate-600 p-0.5 rounded-lg transition-colors"
+                className="text-ink-subtle hover:text-ink p-0.5 rounded transition-colors duration-[120ms]"
               >
-                <X className="w-4 h-4" />
+                <X className="w-3.5 h-3.5" />
               </button>
             </div>
           );

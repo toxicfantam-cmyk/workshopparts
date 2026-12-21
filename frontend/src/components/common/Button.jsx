@@ -13,31 +13,35 @@ export const Button = ({
   icon: Icon,
 }) => {
   const baseClasses =
-    'inline-flex items-center justify-center font-medium transition-all duration-150 focus:outline-none focus:ring-2 focus:ring-offset-1 select-none disabled:opacity-50 disabled:cursor-not-allowed';
+    'inline-flex items-center justify-center font-medium select-none whitespace-nowrap transition-[color,background-color,border-color,opacity,transform] duration-[120ms] ease-wp-out active:translate-y-px disabled:opacity-50 disabled:cursor-not-allowed disabled:active:translate-y-0';
 
-  const sizeClasses = {
-    sm: 'text-xs px-2.5 py-1.5 rounded-lg gap-1.5',
-    md: 'text-sm px-3.5 py-2 rounded-xl gap-2 shadow-xs',
-    lg: 'text-base px-5 py-2.5 rounded-xl gap-2.5 shadow-sm',
-    icon: 'p-2 rounded-xl',
-  }[size] || 'text-sm px-3.5 py-2 rounded-xl gap-2';
+  const sizeClasses =
+    {
+      sm: 'text-[13px] h-8 px-3 rounded-control gap-1.5',
+      md: 'text-[13.5px] h-9 px-3.5 rounded-control gap-2',
+      lg: 'text-[14.5px] h-11 px-5 rounded-control gap-2.5',
+      icon: 'h-9 w-9 rounded-control',
+    }[size] || 'text-[13.5px] h-9 px-3.5 rounded-control gap-2';
 
-  const variantClasses = {
-    primary:
-      'bg-slate-900 text-white hover:bg-slate-800 focus:ring-slate-900 active:scale-[0.99] border border-slate-900',
-    blue:
-      'bg-blue-600 text-white hover:bg-blue-700 focus:ring-blue-600 active:scale-[0.99] border border-blue-600',
-    secondary:
-      'bg-white text-slate-700 hover:bg-slate-50 focus:ring-slate-300 border border-slate-200 hover:border-slate-300 shadow-2xs',
-    outline:
-      'bg-transparent text-slate-700 hover:bg-slate-100/70 border border-slate-300/80 focus:ring-slate-400',
-    ghost:
-      'bg-transparent text-slate-600 hover:bg-slate-100 hover:text-slate-900 focus:ring-slate-400',
-    danger:
-      'bg-rose-600 text-white hover:bg-rose-700 focus:ring-rose-600 active:scale-[0.99] border border-rose-600',
-    success:
-      'bg-emerald-600 text-white hover:bg-emerald-700 focus:ring-emerald-600 active:scale-[0.99] border border-emerald-600',
-  }[variant] || 'bg-slate-900 text-white hover:bg-slate-800 border border-slate-900';
+  const variantClasses =
+    {
+      primary:
+        'bg-ink text-paper-2 border border-ink hover:bg-ink-2 hover:border-ink-2',
+      blue:
+        'bg-accent text-accent-ink border border-accent hover:bg-accent-deep hover:border-accent-deep',
+      accent:
+        'bg-accent text-accent-ink border border-accent hover:bg-accent-deep hover:border-accent-deep',
+      secondary:
+        'bg-paper-2 text-ink border border-rule hover:border-rule-2 hover:bg-paper',
+      outline:
+        'bg-transparent text-ink-2 border border-rule hover:border-ink hover:text-ink',
+      ghost:
+        'bg-transparent text-ink-2 border border-transparent hover:bg-paper-3 hover:text-ink',
+      danger:
+        'bg-status-bad-soft text-status-bad border border-status-bad-rule hover:bg-status-bad hover:text-paper-2 hover:border-status-bad',
+      success:
+        'bg-status-ok text-paper-2 border border-status-ok hover:opacity-90',
+    }[variant] || 'bg-ink text-paper-2 border border-ink hover:bg-ink-2';
 
   return (
     <button
@@ -47,9 +51,9 @@ export const Button = ({
       className={`${baseClasses} ${sizeClasses} ${variantClasses} ${className}`}
     >
       {loading ? (
-        <Loader2 className="w-4 h-4 animate-spin shrink-0" />
+        <Loader2 className="w-3.5 h-3.5 animate-spin shrink-0" />
       ) : Icon ? (
-        <Icon className="w-4 h-4 shrink-0" />
+        <Icon className="w-3.5 h-3.5 shrink-0" strokeWidth={1.75} />
       ) : null}
       {children}
     </button>

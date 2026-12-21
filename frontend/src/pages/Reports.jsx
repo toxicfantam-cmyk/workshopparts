@@ -1,37 +1,24 @@
 import React, { useState, useEffect } from 'react';
-import {
-  BarChart3,
-  Download,
-  IndianRupee,
-  Layers,
-  Clock,
-  TrendingUp,
-  Package,
-  Calendar,
-  Filter,
-} from 'lucide-react';
+import { Download } from 'lucide-react';
 import { reportsAPI, partsAPI } from '../services/api';
-import { useAuth } from '../context/AuthContext';
 import { useNotification } from '../context/NotificationContext';
 import { Button } from '../components/common/Button';
+import { Badge } from '../components/common/Badge';
 import { LoadingSkeleton } from '../components/common/LoadingSkeleton';
 import { exportToCSV } from '../utils/exportCsv';
 import { formatCurrency, formatDate } from '../utils/formatters';
 
 export const Reports = () => {
-  const { isManager } = useAuth();
   const { showToast } = useNotification();
 
   const [activeReportTab, setActiveReportTab] = useState('valuation');
   const [loading, setLoading] = useState(true);
 
-  // Report Data States
   const [valuationData, setValuationData] = useState(null);
   const [consumptionData, setConsumptionData] = useState([]);
   const [waitingJobsData, setWaitingJobsData] = useState([]);
   const [spendingData, setSpendingData] = useState(null);
 
-  // Filters
   const [categories, setCategories] = useState([]);
   const [selectedCategory, setSelectedCategory] = useState('all');
 
@@ -57,7 +44,7 @@ export const Reports = () => {
         const res = await reportsAPI.getSpending();
         if (res.data.success) setSpendingData(res.data);
       }
-    } catch (err) {
+    } catch {
       showToast('Failed to load report data', 'error');
     } finally {
       setLoading(false);
@@ -68,7 +55,6 @@ export const Reports = () => {
     fetchActiveReport();
   }, [activeReportTab, selectedCategory]);
 
-  // Export handlers
   const handleExportCSV = () => {
     if (activeReportTab === 'valuation' && valuationData?.items) {
       const csvData = valuationData.items.map((i) => ({
@@ -87,7 +73,7 @@ export const Reports = () => {
         MarginPercent: `${i.marginPercent}%`,
       }));
       exportToCSV(csvData, `inventory_valuation_${Date.now()}.csv`);
-      showToast('Inventory Valuation exported to CSV', 'success');
+      showToast('Inventory valuation exported to CSV', 'success');
     } else if (activeReportTab === 'consumption' && consumptionData) {
       const csvData = consumptionData.map((c) => ({
         PartName: c.partName,
@@ -99,7 +85,7 @@ export const Reports = () => {
         TotalRetailBilled: c.totalRetailBilled,
       }));
       exportToCSV(csvData, `parts_consumption_${Date.now()}.csv`);
-      showToast('Parts Consumption exported to CSV', 'success');
+      showToast('Parts consumption exported to CSV', 'success');
     } else if (activeReportTab === 'waiting_jobs' && waitingJobsData) {
       const csvData = waitingJobsData.map((j) => ({
         JobID: j.jobId,
@@ -114,7 +100,7 @@ export const Reports = () => {
         MissingPartsList: j.missingParts.map((p) => `${p.needed}x ${p.partName}`).join('; '),
       }));
       exportToCSV(csvData, `delayed_jobs_report_${Date.now()}.csv`);
-      showToast('Delayed Jobs report exported to CSV', 'success');
+      showToast('Delayed jobs report exported to CSV', 'success');
     } else if (activeReportTab === 'spending' && spendingData?.orders) {
       const csvData = spendingData.orders.map((o) => ({
         OrderNumber: o.requestNumber,
@@ -124,115 +110,101 @@ export const Reports = () => {
         Date: o.createdAt,
       }));
       exportToCSV(csvData, `procurement_spending_${Date.now()}.csv`);
-      showToast('Procurement Spending exported to CSV', 'success');
+      showToast('Procurement spending exported to CSV', 'success');
     }
   };
 
   return (
-    <div className="space-y-6">
-      {/* Header */}
-      <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4">
+    <div className="space-y-6 animate-sheet-in">
+      <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4 pb-5 border-b border-rule">
         <div>
-          <h2 className="text-xl font-bold tracking-tight text-slate-900">Reports & Analytics</h2>
-          <p className="text-xs text-slate-500 mt-0.5">
-            Financial valuation, component consumption, bottleneck analysis & CSV data exports
+          <h2 className="font-display text-[2rem] font-normal tracking-[-0.025em] leading-none text-ink">
+            Reports &amp; statements
+          </h2>
+          <p className="text-[13.5px] text-ink-muted mt-2">
+            Inventory valuation, consumption analysis, delayed jobs and procurement spend exports.
           </p>
         </div>
 
-        <Button
-          variant="secondary"
-          size="md"
-          onClick={handleExportCSV}
-          icon={Download}
-        >
+        <Button variant="secondary" size="md" onClick={handleExportCSV} icon={Download}>
           Export CSV
         </Button>
       </div>
 
-      {/* Tabs Bar */}
-      <div className="bg-white p-2 rounded-2xl border border-slate-200/80 shadow-2xs flex flex-wrap items-center gap-1 text-xs font-semibold">
+      {/* Tabs */}
+      <div className="flex items-center gap-1 overflow-x-auto border-b border-rule">
         {[
-          { id: 'valuation', label: 'Inventory Valuation', icon: IndianRupee },
-          { id: 'consumption', label: 'Parts Consumption', icon: TrendingUp },
-          { id: 'waiting_jobs', label: 'Delayed Jobs Shortages', icon: Clock },
-          { id: 'spending', label: 'Procurement Spending', icon: BarChart3 },
+          { id: 'valuation', label: 'Inventory valuation' },
+          { id: 'consumption', label: 'Parts consumption' },
+          { id: 'waiting_jobs', label: 'Delayed jobs' },
+          { id: 'spending', label: 'Procurement spending' },
         ].map((tab) => {
-          const Icon = tab.icon;
-          const isActive = activeReportTab === tab.id;
+          const active = activeReportTab === tab.id;
           return (
             <button
+              type="button"
               key={tab.id}
               onClick={() => setActiveReportTab(tab.id)}
-              className={`flex items-center gap-2 px-3.5 py-2 rounded-xl transition-all ${
-                isActive
-                  ? 'bg-slate-900 text-white shadow-xs'
-                  : 'text-slate-600 hover:bg-slate-100 hover:text-slate-900'
+              className={`relative px-3.5 py-2.5 text-[13px] whitespace-nowrap transition-colors duration-[120ms] ${
+                active ? 'text-ink font-medium' : 'text-ink-muted hover:text-ink'
               }`}
             >
-              <Icon className="w-3.5 h-3.5" />
-              <span>{tab.label}</span>
+              {tab.label}
+              {active && (
+                <span className="absolute left-0 right-0 bottom-0 h-[2px] bg-accent" aria-hidden="true" />
+              )}
             </button>
           );
         })}
       </div>
 
-      {/* Report 1: Valuation */}
       {activeReportTab === 'valuation' && (
         <div className="space-y-6">
           {valuationData && (
-            <div className="grid grid-cols-1 sm:grid-cols-4 gap-4">
-              <div className="bg-white p-5 rounded-2xl border border-slate-200/80 shadow-2xs">
-                <span className="text-xs font-bold uppercase tracking-wider text-slate-400">
-                  Total Cost Valuation
-                </span>
-                <div className="mt-2 text-2xl font-bold text-slate-900">
+            <div className="wp-panel overflow-hidden grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 sm:divide-x divide-rule">
+              <div className="p-5 border-b sm:border-b-0 border-rule">
+                <span className="text-[12.5px] text-ink-muted">Cost valuation</span>
+                <div className="mt-2 font-display text-[1.95rem] font-medium leading-none text-ink tabular-nums">
                   {formatCurrency(valuationData.summary.totalCostValuation)}
                 </div>
-                <p className="mt-1 text-xs text-slate-500">Workshop asset value at cost</p>
+                <p className="mt-2 text-[12px] text-ink-muted">Stock held at purchase price</p>
               </div>
-
-              <div className="bg-white p-5 rounded-2xl border border-slate-200/80 shadow-2xs">
-                <span className="text-xs font-bold uppercase tracking-wider text-slate-400">
-                  Retail Value (Billing)
-                </span>
-                <div className="mt-2 text-2xl font-bold text-blue-600">
+              <div className="p-5 border-b sm:border-b-0 border-rule">
+                <span className="text-[12.5px] text-ink-muted">Retail value</span>
+                <div className="mt-2 font-display text-[1.95rem] font-medium leading-none text-ink tabular-nums">
                   {formatCurrency(valuationData.summary.totalRetailValuation)}
                 </div>
-                <p className="mt-1 text-xs text-slate-500">Realizable billing value</p>
+                <p className="mt-2 text-[12px] text-ink-muted">Realizable billing total</p>
               </div>
-
-              <div className="bg-white p-5 rounded-2xl border border-slate-200/80 shadow-2xs">
-                <span className="text-xs font-bold uppercase tracking-wider text-slate-400">
-                  Potential Gross Profit
-                </span>
-                <div className="mt-2 text-2xl font-bold text-emerald-600">
+              <div className="p-5 border-b sm:border-b-0 border-rule">
+                <span className="text-[12.5px] text-ink-muted">Gross margin</span>
+                <div className="mt-2 font-display text-[1.95rem] font-medium leading-none text-status-ok tabular-nums">
                   {formatCurrency(valuationData.summary.potentialGrossProfit)}
                 </div>
-                <p className="mt-1 text-xs text-slate-500">Retail minus cost margin</p>
+                <p className="mt-2 text-[12px] text-ink-muted">Retail minus purchase cost</p>
               </div>
-
-              <div className="bg-white p-5 rounded-2xl border border-slate-200/80 shadow-2xs">
-                <span className="text-xs font-bold uppercase tracking-wider text-slate-400">
-                  Total Units Tracked
-                </span>
-                <div className="mt-2 text-2xl font-bold text-slate-900">
-                  {valuationData.summary.totalStockUnits} Units
+              <div className="p-5">
+                <span className="text-[12.5px] text-ink-muted">Units tracked</span>
+                <div className="mt-2 font-display text-[1.95rem] font-medium leading-none text-ink tabular-nums">
+                  {valuationData.summary.totalStockUnits}
                 </div>
-                <p className="mt-1 text-xs text-slate-500">Across {valuationData.summary.totalPartsCount} unique SKUs</p>
+                <p className="mt-2 text-[12px] text-ink-muted">
+                  Across {valuationData.summary.totalPartsCount} unique SKUs
+                </p>
               </div>
             </div>
           )}
 
-          {/* Table */}
-          <div className="bg-white rounded-2xl border border-slate-200/80 shadow-2xs overflow-hidden">
-            <div className="p-4 border-b border-slate-100 flex items-center justify-between">
-              <h3 className="text-sm font-bold text-slate-900">Inventory Valuation by Part</h3>
+          <div className="wp-panel overflow-hidden">
+            <div className="px-6 py-4 border-b border-rule flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+              <h3 className="font-display text-[1.25rem] font-medium text-ink">Valuation by SKU</h3>
               <select
+                aria-label="Filter valuation by category"
                 value={selectedCategory}
                 onChange={(e) => setSelectedCategory(e.target.value)}
-                className="px-3 py-1.5 text-xs bg-slate-50 border border-slate-200 rounded-xl focus:outline-none"
+                className="wp-input sm:w-56"
               >
-                <option value="all">All Categories</option>
+                <option value="all">All categories</option>
                 {categories.map((c) => (
                   <option key={c} value={c}>
                     {c}
@@ -247,44 +219,48 @@ export const Reports = () => {
               </div>
             ) : (
               <div className="overflow-x-auto">
-                <table className="w-full text-left text-xs">
-                  <thead className="bg-slate-50 text-slate-500 uppercase tracking-wider font-semibold border-b border-slate-200">
+                <table className="w-full text-left border-collapse">
+                  <thead className="wp-table-head">
                     <tr>
-                      <th className="py-2.5 px-3">SKU & Name</th>
-                      <th className="py-2.5 px-3">Category</th>
-                      <th className="py-2.5 px-3 text-center">Total / Avail</th>
-                      <th className="py-2.5 px-3 text-right">Cost Price</th>
-                      <th className="py-2.5 px-3 text-right">Retail Price</th>
-                      <th className="py-2.5 px-3 text-right">Total Cost Value</th>
-                      <th className="py-2.5 px-3 text-right">Retail Value</th>
-                      <th className="py-2.5 px-3 text-center">Margin %</th>
+                      <th>Part &amp; SKU</th>
+                      <th>Category</th>
+                      <th className="text-right">Total / Avail</th>
+                      <th className="text-right">Cost</th>
+                      <th className="text-right">Retail</th>
+                      <th className="text-right">Cost value</th>
+                      <th className="text-right">Retail value</th>
+                      <th className="text-right">Margin</th>
                     </tr>
                   </thead>
-                  <tbody className="divide-y divide-slate-100">
+                  <tbody>
                     {valuationData?.items?.map((item) => (
-                      <tr key={item._id} className="hover:bg-slate-50/60 transition-colors">
-                        <td className="py-3 px-3">
-                          <div className="font-semibold text-slate-900">{item.name}</div>
-                          <div className="font-mono text-[11px] text-blue-600">{item.sku}</div>
+                      <tr key={item._id} className="wp-table-row">
+                        <td className="py-3 px-4">
+                          <div className="text-[13.5px] font-medium text-ink">{item.name}</div>
+                          <div className="font-mono text-[11.5px] text-accent">{item.sku}</div>
                         </td>
-                        <td className="py-3 px-3 text-slate-600">{item.category}</td>
-                        <td className="py-3 px-3 text-center font-mono">
-                          <span className="font-bold text-slate-900">{item.totalQuantity}</span>
-                          <span className="text-slate-400"> / </span>
-                          <span className="font-bold text-emerald-600">{item.availableQuantity}</span>
+                        <td className="py-3 px-4 text-[13px] text-ink-2">{item.category}</td>
+                        <td className="py-3 px-4 text-right font-mono text-[12.5px] tabular-nums">
+                          <span className="text-ink font-medium">{item.totalQuantity}</span>
+                          <span className="text-ink-subtle mx-1">/</span>
+                          <span className="text-status-ok">{item.availableQuantity}</span>
                         </td>
-                        <td className="py-3 px-3 text-right">{formatCurrency(item.purchasePrice)}</td>
-                        <td className="py-3 px-3 text-right font-medium">{formatCurrency(item.sellingPrice)}</td>
-                        <td className="py-3 px-3 text-right font-bold text-slate-900">
+                        <td className="py-3 px-4 text-right font-mono text-[12.5px] text-ink-2 tabular-nums">
+                          {formatCurrency(item.purchasePrice)}
+                        </td>
+                        <td className="py-3 px-4 text-right font-mono text-[12.5px] text-ink tabular-nums">
+                          {formatCurrency(item.sellingPrice)}
+                        </td>
+                        <td className="py-3 px-4 text-right font-mono text-[13px] font-medium text-ink tabular-nums">
                           {formatCurrency(item.costValue)}
                         </td>
-                        <td className="py-3 px-3 text-right font-bold text-blue-600">
+                        <td className="py-3 px-4 text-right font-mono text-[13px] font-medium text-ink tabular-nums">
                           {formatCurrency(item.retailValue)}
                         </td>
-                        <td className="py-3 px-3 text-center">
-                          <span className="px-2 py-0.5 rounded-full text-[10px] font-bold bg-emerald-50 text-emerald-700 border border-emerald-200">
+                        <td className="py-3 px-4 text-right">
+                          <Badge variant="bg-status-ok-soft text-status-ok border-status-ok-rule font-mono tabular-nums" size="sm">
                             {item.marginPercent}%
-                          </span>
+                          </Badge>
                         </td>
                       </tr>
                     ))}
@@ -296,51 +272,53 @@ export const Reports = () => {
         </div>
       )}
 
-      {/* Report 2: Parts Consumption */}
       {activeReportTab === 'consumption' && (
-        <div className="bg-white rounded-2xl border border-slate-200/80 shadow-2xs overflow-hidden">
-          <div className="p-4 border-b border-slate-100">
-            <h3 className="text-sm font-bold text-slate-900">Spare Parts Consumption (Issued to Jobs)</h3>
-            <p className="text-xs text-slate-500 mt-0.5">
-              Breakdown of components installed into customer vehicles and billed out
+        <div className="wp-panel overflow-hidden">
+          <div className="px-6 py-5 border-b border-rule">
+            <h3 className="font-display text-[1.25rem] font-medium text-ink">Parts consumption</h3>
+            <p className="text-[12.5px] text-ink-muted mt-0.5">
+              Components issued and installed across completed repair jobs.
             </p>
           </div>
-
           {loading ? (
             <div className="p-6">
               <LoadingSkeleton rows={6} cols={5} />
             </div>
+          ) : consumptionData.length === 0 ? (
+            <div className="p-10 text-center text-[13.5px] text-ink-muted">
+              No issued parts recorded yet. Complete a repair job to populate consumption data.
+            </div>
           ) : (
             <div className="overflow-x-auto">
-              <table className="w-full text-left text-xs">
-                <thead className="bg-slate-50 text-slate-500 uppercase tracking-wider font-semibold border-b border-slate-200">
+              <table className="w-full text-left border-collapse">
+                <thead className="wp-table-head">
                   <tr>
-                    <th className="py-2.5 px-3">Part Name & SKU</th>
-                    <th className="py-2.5 px-3">Category</th>
-                    <th className="py-2.5 px-3 text-center">Total Qty Consumed</th>
-                    <th className="py-2.5 px-3 text-center">Times Issued</th>
-                    <th className="py-2.5 px-3 text-right">Total Cost Value</th>
-                    <th className="py-2.5 px-3 text-right">Total Retail Billed</th>
+                    <th>Part &amp; SKU</th>
+                    <th>Category</th>
+                    <th className="text-right">Units consumed</th>
+                    <th className="text-right">Times issued</th>
+                    <th className="text-right">Cost consumed</th>
+                    <th className="text-right">Retail billed</th>
                   </tr>
                 </thead>
-                <tbody className="divide-y divide-slate-100">
+                <tbody>
                   {consumptionData.map((row, idx) => (
-                    <tr key={idx} className="hover:bg-slate-50/60 transition-colors">
-                      <td className="py-3 px-3">
-                        <div className="font-semibold text-slate-900">{row.partName}</div>
-                        <div className="font-mono text-[11px] text-blue-600">{row.sku}</div>
+                    <tr key={idx} className="wp-table-row">
+                      <td className="py-3 px-4">
+                        <div className="text-[13.5px] font-medium text-ink">{row.partName}</div>
+                        <div className="font-mono text-[11.5px] text-accent">{row.sku}</div>
                       </td>
-                      <td className="py-3 px-3 text-slate-600">{row.category}</td>
-                      <td className="py-3 px-3 text-center font-bold text-sm text-slate-900 font-mono">
+                      <td className="py-3 px-4 text-[13px] text-ink-2">{row.category}</td>
+                      <td className="py-3 px-4 text-right font-mono text-[13.5px] font-medium text-ink tabular-nums">
                         {row.totalQuantityIssued}
                       </td>
-                      <td className="py-3 px-3 text-center text-slate-600 font-mono">
-                        {row.timesIssued} times
+                      <td className="py-3 px-4 text-right font-mono text-[13px] text-ink-2 tabular-nums">
+                        {row.timesIssued}
                       </td>
-                      <td className="py-3 px-3 text-right font-medium text-slate-700">
+                      <td className="py-3 px-4 text-right font-mono text-[13px] text-ink-2 tabular-nums">
                         {formatCurrency(row.totalCostConsumed)}
                       </td>
-                      <td className="py-3 px-3 text-right font-bold text-emerald-600">
+                      <td className="py-3 px-4 text-right font-mono text-[13px] font-medium text-status-ok tabular-nums">
                         {formatCurrency(row.totalRetailBilled)}
                       </td>
                     </tr>
@@ -352,59 +330,60 @@ export const Reports = () => {
         </div>
       )}
 
-      {/* Report 3: Delayed Jobs */}
       {activeReportTab === 'waiting_jobs' && (
-        <div className="bg-white rounded-2xl border border-slate-200/80 shadow-2xs overflow-hidden">
-          <div className="p-4 border-b border-slate-100">
-            <h3 className="text-sm font-bold text-slate-900">Repair Jobs Delayed by Parts Shortage</h3>
-            <p className="text-xs text-slate-500 mt-0.5">
-              Active workshop bottlenecks with customer contact and exact missing items
+        <div className="wp-panel overflow-hidden">
+          <div className="px-6 py-5 border-b border-rule">
+            <h3 className="font-display text-[1.25rem] font-medium text-ink">Delayed jobs shortages</h3>
+            <p className="text-[12.5px] text-ink-muted mt-0.5">
+              Workshop tickets currently waiting on missing spare parts.
             </p>
           </div>
-
           {loading ? (
             <div className="p-6">
               <LoadingSkeleton rows={6} cols={5} />
             </div>
           ) : (
             <div className="overflow-x-auto">
-              <table className="w-full text-left text-xs">
-                <thead className="bg-slate-50 text-slate-500 uppercase tracking-wider font-semibold border-b border-slate-200">
+              <table className="w-full text-left border-collapse">
+                <thead className="wp-table-head">
                   <tr>
-                    <th className="py-2.5 px-3">Job ID & Priority</th>
-                    <th className="py-2.5 px-3">Customer & Vehicle</th>
-                    <th className="py-2.5 px-3">Technician</th>
-                    <th className="py-2.5 px-3 text-center">Days Waiting</th>
-                    <th className="py-2.5 px-3">Missing Components Details</th>
+                    <th>Job &amp; priority</th>
+                    <th>Customer &amp; vehicle</th>
+                    <th>Technician</th>
+                    <th className="text-right">Days waiting</th>
+                    <th>Missing components</th>
                   </tr>
                 </thead>
-                <tbody className="divide-y divide-slate-100">
+                <tbody>
                   {waitingJobsData.map((job) => (
-                    <tr key={job.jobId} className="hover:bg-slate-50/60 transition-colors">
-                      <td className="py-3 px-3">
-                        <div className="font-mono font-bold text-slate-900">{job.jobId}</div>
-                        <span className="inline-block px-2 py-0.5 rounded text-[10px] font-bold bg-rose-50 text-rose-700 border border-rose-200 mt-1">
-                          {job.priority} Priority
-                        </span>
-                      </td>
-                      <td className="py-3 px-3">
-                        <div className="font-semibold text-slate-900">{job.customerName}</div>
-                        <div className="text-[11px] text-slate-500">
-                          {job.vehicle} • {job.registrationNumber}
+                    <tr key={job.jobId} className="wp-table-row">
+                      <td className="py-3.5 px-4 whitespace-nowrap">
+                        <div className="font-mono text-[13px] font-medium text-ink">{job.jobId}</div>
+                        <div className="mt-1">
+                          <Badge variant="bg-status-bad-soft text-status-bad border-status-bad-rule" size="sm">
+                            {job.priority}
+                          </Badge>
                         </div>
                       </td>
-                      <td className="py-3 px-3 text-slate-700 font-medium">{job.technicianName}</td>
-                      <td className="py-3 px-3 text-center font-bold text-slate-900 font-mono">
-                        {job.daysWaiting} days
-                      </td>
-                      <td className="py-3 px-3">
-                        <div className="space-y-1">
-                          {job.missingParts.map((p, i) => (
-                            <div key={i} className="text-[11px] text-rose-700 font-medium">
-                              • Need {p.needed}x {p.partName} ({p.sku}) — Stock: {p.inStock}
-                            </div>
-                          ))}
+                      <td className="py-3.5 px-4">
+                        <div className="text-[13.5px] font-medium text-ink">{job.customerName}</div>
+                        <div className="text-[12px] text-ink-muted">
+                          {job.vehicle} <span className="font-mono ml-1.5">{job.registrationNumber}</span>
                         </div>
+                      </td>
+                      <td className="py-3.5 px-4 text-[13px] text-ink-2">{job.technicianName}</td>
+                      <td className="py-3.5 px-4 text-right text-[13.5px] font-medium text-ink tabular-nums">
+                        <span className="font-mono">{job.daysWaiting}</span> days
+                      </td>
+                      <td className="py-3.5 px-4 space-y-1 text-[12.5px]">
+                        {job.missingParts.map((p, i) => (
+                          <div key={i} className="text-status-bad font-medium">
+                            {p.needed}× {p.partName}{' '}
+                            <span className="font-mono text-[11.5px] text-ink-muted">
+                              ({p.sku}, stock {p.inStock})
+                            </span>
+                          </div>
+                        ))}
                       </td>
                     </tr>
                   ))}
@@ -415,63 +394,65 @@ export const Reports = () => {
         </div>
       )}
 
-      {/* Report 4: Procurement Spending */}
       {activeReportTab === 'spending' && spendingData && (
         <div className="space-y-6">
-          <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-            <div className="bg-white p-5 rounded-2xl border border-slate-200/80 shadow-2xs">
-              <span className="text-xs font-bold uppercase tracking-wider text-slate-400">
-                Total Procurement Spend
-              </span>
-              <div className="mt-2 text-2xl font-bold text-slate-900">
+          <div className="wp-panel overflow-hidden grid grid-cols-1 sm:grid-cols-2 sm:divide-x divide-rule">
+            <div className="p-6 border-b sm:border-b-0 border-rule">
+              <span className="text-[12.5px] text-ink-muted">Total procurement spend</span>
+              <div className="mt-2 font-display text-[2.25rem] font-medium leading-none text-ink tabular-nums">
                 {formatCurrency(spendingData.totalSpent)}
               </div>
-              <p className="mt-1 text-xs text-slate-500">Across {spendingData.totalOrders} purchase orders</p>
+              <p className="mt-2 text-[12.5px] text-ink-muted">
+                Across {spendingData.totalOrders} ordered and received POs
+              </p>
             </div>
-
-            <div className="bg-white p-5 rounded-2xl border border-slate-200/80 shadow-2xs">
-              <span className="text-xs font-bold uppercase tracking-wider text-slate-400">
-                Top Supplier Distribution
-              </span>
-              <div className="mt-2 space-y-1.5">
+            <div className="p-6">
+              <span className="text-[12.5px] text-ink-muted block mb-3">Top suppliers</span>
+              <div className="divide-y divide-rule text-[13px]">
                 {spendingData.spendBySupplier?.slice(0, 3).map((s, i) => (
-                  <div key={i} className="flex justify-between text-xs">
-                    <span className="font-semibold text-slate-700">{s.supplier}</span>
-                    <span className="font-bold text-slate-900">{formatCurrency(s.amount)}</span>
+                  <div key={i} className="py-2 flex justify-between gap-4">
+                    <span className="text-ink-2 truncate">{s.supplier}</span>
+                    <span className="font-mono font-medium text-ink tabular-nums shrink-0">
+                      {formatCurrency(s.amount)}
+                    </span>
                   </div>
                 ))}
               </div>
             </div>
           </div>
 
-          <div className="bg-white rounded-2xl border border-slate-200/80 shadow-2xs overflow-hidden">
-            <div className="p-4 border-b border-slate-100">
-              <h3 className="text-sm font-bold text-slate-900">Purchase Orders Register</h3>
+          <div className="wp-panel overflow-hidden">
+            <div className="px-6 py-5 border-b border-rule">
+              <h3 className="font-display text-[1.25rem] font-medium text-ink">Order register</h3>
             </div>
             <div className="overflow-x-auto">
-              <table className="w-full text-left text-xs">
-                <thead className="bg-slate-50 text-slate-500 uppercase tracking-wider font-semibold border-b border-slate-200">
+              <table className="w-full text-left border-collapse">
+                <thead className="wp-table-head">
                   <tr>
-                    <th className="py-2.5 px-3">Order Number</th>
-                    <th className="py-2.5 px-3">Supplier</th>
-                    <th className="py-2.5 px-3">Order Date</th>
-                    <th className="py-2.5 px-3 text-right">Total Amount</th>
-                    <th className="py-2.5 px-3 text-center">Status</th>
+                    <th>Order number</th>
+                    <th>Supplier</th>
+                    <th>Date</th>
+                    <th className="text-right">Total</th>
+                    <th>Status</th>
                   </tr>
                 </thead>
-                <tbody className="divide-y divide-slate-100">
+                <tbody>
                   {spendingData.orders?.map((o) => (
-                    <tr key={o._id} className="hover:bg-slate-50/60 transition-colors">
-                      <td className="py-3 px-3 font-mono font-bold text-slate-900">{o.requestNumber}</td>
-                      <td className="py-3 px-3 font-medium text-slate-800">{o.supplierName}</td>
-                      <td className="py-3 px-3 text-slate-500">{formatDate(o.createdAt)}</td>
-                      <td className="py-3 px-3 text-right font-bold text-slate-900">
+                    <tr key={o._id} className="wp-table-row">
+                      <td className="py-3 px-4 font-mono text-[13px] font-medium text-ink">
+                        {o.requestNumber}
+                      </td>
+                      <td className="py-3 px-4 text-[13.5px] text-ink-2">{o.supplierName}</td>
+                      <td className="py-3 px-4 font-mono text-[12px] text-ink-muted">
+                        {formatDate(o.createdAt)}
+                      </td>
+                      <td className="py-3 px-4 text-right font-mono text-[13px] font-medium text-ink tabular-nums">
                         {formatCurrency(o.totalEstimatedCost)}
                       </td>
-                      <td className="py-3 px-3 text-center">
-                        <span className="px-2 py-0.5 rounded-full text-[10px] font-bold bg-slate-100 text-slate-700 border border-slate-200">
+                      <td className="py-3 px-4">
+                        <Badge variant="bg-paper-3 text-ink-2 border-rule" size="sm">
                           {o.status}
-                        </span>
+                        </Badge>
                       </td>
                     </tr>
                   ))}

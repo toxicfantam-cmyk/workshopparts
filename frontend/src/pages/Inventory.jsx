@@ -1,16 +1,5 @@
 import React, { useState, useEffect } from 'react';
-import {
-  Layers,
-  ArrowDownLeft,
-  ArrowUpRight,
-  Sliders,
-  Filter,
-  Search,
-  Plus,
-  Calendar,
-  AlertTriangle,
-  FileText,
-} from 'lucide-react';
+import { ArrowDownLeft, Sliders } from 'lucide-react';
 import { inventoryAPI, partsAPI } from '../services/api';
 import { useAuth } from '../context/AuthContext';
 import { useNotification } from '../context/NotificationContext';
@@ -20,29 +9,25 @@ import { Modal } from '../components/common/Modal';
 import { LoadingSkeleton } from '../components/common/LoadingSkeleton';
 import { EmptyState } from '../components/common/EmptyState';
 import { Pagination } from '../components/common/Pagination';
-import { formatDate, formatDateTime } from '../utils/formatters';
+import { formatDateTime } from '../utils/formatters';
 
-export const Inventory = ({ onNavigate }) => {
+export const Inventory = () => {
   const { isManager } = useAuth();
   const { showToast } = useNotification();
 
-  // State
   const [movements, setMovements] = useState([]);
   const [pagination, setPagination] = useState(null);
   const [loading, setLoading] = useState(true);
   const [parts, setParts] = useState([]);
 
-  // Filters
   const [selectedType, setSelectedType] = useState('all');
   const [selectedPart, setSelectedPart] = useState('all');
   const [currentPage, setCurrentPage] = useState(1);
 
-  // Modals
   const [adjustModalOpen, setAdjustModalOpen] = useState(false);
   const [receiveModalOpen, setReceiveModalOpen] = useState(false);
   const [submitting, setSubmitting] = useState(false);
 
-  // Form states
   const [adjustForm, setAdjustForm] = useState({
     partId: '',
     adjustmentType: 'INCREASE',
@@ -58,7 +43,6 @@ export const Inventory = ({ onNavigate }) => {
     notes: '',
   });
 
-  // Load parts list for dropdowns
   useEffect(() => {
     const fetchParts = async () => {
       try {
@@ -91,7 +75,7 @@ export const Inventory = ({ onNavigate }) => {
         setPagination(res.data.pagination);
         setCurrentPage(page);
       }
-    } catch (err) {
+    } catch {
       showToast('Failed to load stock movements', 'error');
     } finally {
       setLoading(false);
@@ -119,8 +103,7 @@ export const Inventory = ({ onNavigate }) => {
         fetchMovements(currentPage);
       }
     } catch (err) {
-      const msg = err.response?.data?.message || 'Failed to adjust stock';
-      showToast(msg, 'error');
+      showToast(err.response?.data?.message || 'Failed to adjust stock', 'error');
     } finally {
       setSubmitting(false);
     }
@@ -139,15 +122,14 @@ export const Inventory = ({ onNavigate }) => {
       if (res.data.success) {
         let msg = res.data.message;
         if (res.data.fulfilledJobs?.length > 0) {
-          msg += ` • ${res.data.fulfilledJobs.length} waiting job(s) promoted to In Progress!`;
+          msg += ` ${res.data.fulfilledJobs.length} waiting job(s) promoted to In Progress.`;
         }
         showToast(msg, 'success', 6000);
         setReceiveModalOpen(false);
         fetchMovements(currentPage);
       }
     } catch (err) {
-      const msg = err.response?.data?.message || 'Failed to receive stock';
-      showToast(msg, 'error');
+      showToast(err.response?.data?.message || 'Failed to receive stock', 'error');
     } finally {
       setSubmitting(false);
     }
@@ -156,178 +138,155 @@ export const Inventory = ({ onNavigate }) => {
   const getTypeBadge = (type) => {
     switch (type) {
       case 'RECEIVED':
-        return <Badge variant="bg-emerald-50 text-emerald-700 border-emerald-200">RECEIVED</Badge>;
+        return <Badge variant="bg-status-ok-soft text-status-ok border-status-ok-rule">Received</Badge>;
       case 'ISSUED':
-        return <Badge variant="bg-blue-50 text-blue-700 border-blue-200">ISSUED</Badge>;
+        return <Badge variant="bg-status-info-soft text-status-info border-status-info-rule">Issued</Badge>;
       case 'RESERVED':
-        return <Badge variant="bg-amber-50 text-amber-700 border-amber-200">RESERVED</Badge>;
+        return <Badge variant="bg-status-warn-soft text-status-warn border-status-warn-rule">Reserved</Badge>;
       case 'RELEASED':
-        return <Badge variant="bg-purple-50 text-purple-700 border-purple-200">RELEASED</Badge>;
+        return <Badge variant="bg-paper-3 text-ink-2 border-rule">Released</Badge>;
       case 'ADJUSTMENT_INCREASE':
-        return <Badge variant="bg-teal-50 text-teal-700 border-teal-200">+ADJUSTMENT</Badge>;
+        return <Badge variant="bg-status-ok-soft text-status-ok border-status-ok-rule">Adjustment +</Badge>;
       case 'ADJUSTMENT_DECREASE':
-        return <Badge variant="bg-rose-50 text-rose-700 border-rose-200">-ADJUSTMENT</Badge>;
+        return <Badge variant="bg-status-bad-soft text-status-bad border-status-bad-rule">Adjustment -</Badge>;
       default:
-        return <Badge variant="bg-slate-100 text-slate-700 border-slate-200">{type}</Badge>;
+        return <Badge variant="bg-paper-3 text-ink-2 border-rule">{type}</Badge>;
     }
   };
 
   return (
-    <div className="space-y-5">
-      {/* Header */}
-      <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4">
+    <div className="space-y-6 animate-sheet-in">
+      <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4 pb-5 border-b border-rule">
         <div>
-          <h2 className="text-xl font-bold tracking-tight text-slate-900">Inventory Management & Audit Log</h2>
-          <p className="text-xs text-slate-500 mt-0.5">
-            Immutable audit record of all physical stock receipts, job reservations, issuances & cycle count adjustments
+          <h2 className="font-display text-[2rem] font-normal tracking-[-0.025em] leading-none text-ink">
+            Stock movement ledger
+          </h2>
+          <p className="text-[13.5px] text-ink-muted mt-2">
+            Auditable log of receipts, reservations, issuances and cycle count adjustments.
           </p>
         </div>
 
         {isManager && (
-          <div className="flex items-center gap-2">
-            <Button
-              variant="secondary"
-              size="md"
-              onClick={() => setAdjustModalOpen(true)}
-              icon={Sliders}
-            >
-              Adjust Stock
+          <div className="flex items-center gap-2.5 shrink-0">
+            <Button variant="secondary" size="md" onClick={() => setAdjustModalOpen(true)} icon={Sliders}>
+              Adjust stock
             </Button>
-            <Button
-              variant="primary"
-              size="md"
-              onClick={() => setReceiveModalOpen(true)}
-              icon={ArrowDownLeft}
-            >
-              Direct Stock Receipt
+            <Button variant="primary" size="md" onClick={() => setReceiveModalOpen(true)} icon={ArrowDownLeft}>
+              Direct receipt
             </Button>
           </div>
         )}
       </div>
 
-      {/* Filters Bar */}
-      <div className="bg-white p-4 rounded-2xl border border-slate-200/80 shadow-2xs flex flex-col sm:flex-row items-center gap-3">
-        <div className="w-full sm:w-64">
-          <select
-            value={selectedType}
-            onChange={(e) => setSelectedType(e.target.value)}
-            className="w-full px-3 py-2 text-xs bg-slate-50 border border-slate-200 rounded-xl focus:bg-white focus:outline-none focus:ring-2 focus:ring-slate-900 text-slate-900"
-          >
-            <option value="all">All Movement Types</option>
-            <option value="RECEIVED">Stock Received</option>
-            <option value="ISSUED">Stock Issued (Consumed)</option>
-            <option value="RESERVED">Stock Reserved for Jobs</option>
-            <option value="RELEASED">Stock Released (Cancelled Jobs)</option>
-            <option value="ADJUSTMENT_INCREASE">Adjustments (Increase)</option>
-            <option value="ADJUSTMENT_DECREASE">Adjustments (Decrease)</option>
-          </select>
-        </div>
+      <div className="flex flex-col sm:flex-row gap-3">
+        <select
+          aria-label="Filter by movement type"
+          value={selectedType}
+          onChange={(e) => setSelectedType(e.target.value)}
+          className="wp-input sm:w-64"
+        >
+          <option value="all">All movement types</option>
+          <option value="RECEIVED">Stock received</option>
+          <option value="ISSUED">Stock issued</option>
+          <option value="RESERVED">Reserved for jobs</option>
+          <option value="RELEASED">Released from jobs</option>
+          <option value="ADJUSTMENT_INCREASE">Adjustment increase</option>
+          <option value="ADJUSTMENT_DECREASE">Adjustment decrease</option>
+        </select>
 
-        <div className="w-full sm:w-72">
-          <select
-            value={selectedPart}
-            onChange={(e) => setSelectedPart(e.target.value)}
-            className="w-full px-3 py-2 text-xs bg-slate-50 border border-slate-200 rounded-xl focus:bg-white focus:outline-none focus:ring-2 focus:ring-slate-900 text-slate-900"
-          >
-            <option value="all">All Spare Parts</option>
-            {parts.map((p) => (
-              <option key={p._id} value={p._id}>
-                {p.sku} - {p.name}
-              </option>
-            ))}
-          </select>
-        </div>
+        <select
+          aria-label="Filter by part"
+          value={selectedPart}
+          onChange={(e) => setSelectedPart(e.target.value)}
+          className="wp-input sm:w-80"
+        >
+          <option value="all">All spare parts</option>
+          {parts.map((p) => (
+            <option key={p._id} value={p._id}>
+              {p.sku}: {p.name}
+            </option>
+          ))}
+        </select>
       </div>
 
-      {/* Movements Table */}
-      <div className="bg-white rounded-2xl border border-slate-200/80 shadow-2xs overflow-hidden">
+      <div className="wp-panel overflow-hidden">
         {loading ? (
           <div className="p-6">
             <LoadingSkeleton rows={8} cols={6} />
           </div>
         ) : movements.length === 0 ? (
           <EmptyState
-            title="No inventory movements recorded"
-            description="There are no stock movements matching your filter criteria."
+            title="No movements recorded"
+            description="No stock transactions match your selected filters."
           />
         ) : (
           <div className="overflow-x-auto">
-            <table className="w-full text-left text-xs">
-              <thead className="bg-slate-50/80 text-slate-500 uppercase tracking-wider font-semibold border-b border-slate-200/80">
+            <table className="w-full text-left border-collapse">
+              <thead className="wp-table-head">
                 <tr>
-                  <th className="py-3 px-4">Movement ID & Date</th>
-                  <th className="py-3 px-4">Part Details</th>
-                  <th className="py-3 px-4">Type</th>
-                  <th className="py-3 px-4 text-center">Quantity</th>
-                  <th className="py-3 px-4 text-center">Stock Before → After</th>
-                  <th className="py-3 px-4">Reference & Reason</th>
-                  <th className="py-3 px-4">Performed By</th>
+                  <th>Movement &amp; timestamp</th>
+                  <th>Part</th>
+                  <th>Type</th>
+                  <th className="text-right">Qty</th>
+                  <th className="text-right">Before → After</th>
+                  <th>Reference &amp; reason</th>
+                  <th>Operator</th>
                 </tr>
               </thead>
-              <tbody className="divide-y divide-slate-100">
+              <tbody>
                 {movements.map((mov) => {
-                  const isPositive =
-                    mov.type === 'RECEIVED' || mov.type === 'ADJUSTMENT_INCREASE';
-                  const isNegative =
-                    mov.type === 'ISSUED' || mov.type === 'ADJUSTMENT_DECREASE';
+                  const isPositive = mov.type === 'RECEIVED' || mov.type === 'ADJUSTMENT_INCREASE';
+                  const isNegative = mov.type === 'ISSUED' || mov.type === 'ADJUSTMENT_DECREASE';
 
                   return (
-                    <tr key={mov._id} className="hover:bg-slate-50/60 transition-colors">
-                      {/* Movement ID & Timestamp */}
-                      <td className="py-3.5 px-4">
-                        <div className="font-mono font-bold text-slate-900 text-xs">{mov.movementId}</div>
-                        <div className="text-[11px] text-slate-500 mt-0.5">{formatDateTime(mov.createdAt)}</div>
+                    <tr key={mov._id} className="wp-table-row">
+                      <td className="py-3.5 px-4 whitespace-nowrap">
+                        <div className="font-mono text-[12.5px] font-medium text-ink">
+                          {mov.movementId}
+                        </div>
+                        <div className="font-mono text-[11px] text-ink-muted mt-0.5">
+                          {formatDateTime(mov.createdAt)}
+                        </div>
                       </td>
 
-                      {/* Part Name & SKU */}
                       <td className="py-3.5 px-4">
-                        <div className="font-semibold text-slate-900">{mov.partName}</div>
-                        <div className="font-mono text-[11px] text-blue-600">{mov.sku}</div>
+                        <div className="text-[13.5px] font-medium text-ink">{mov.partName}</div>
+                        <div className="font-mono text-[11.5px] text-accent">{mov.sku}</div>
                       </td>
 
-                      {/* Type */}
                       <td className="py-3.5 px-4">{getTypeBadge(mov.type)}</td>
 
-                      {/* Quantity */}
-                      <td className="py-3.5 px-4 text-center">
-                        <span
-                          className={`font-mono font-bold text-sm ${
-                            isPositive
-                              ? 'text-emerald-600'
-                              : isNegative
-                              ? 'text-rose-600'
-                              : 'text-amber-600'
-                          }`}
-                        >
-                          {isPositive ? `+${mov.quantity}` : isNegative ? `-${mov.quantity}` : mov.quantity}
-                        </span>
+                      <td
+                        className={`py-3.5 px-4 text-right font-mono text-[14px] font-medium tabular-nums ${
+                          isPositive
+                            ? 'text-status-ok'
+                            : isNegative
+                            ? 'text-status-bad'
+                            : 'text-status-warn'
+                        }`}
+                      >
+                        {isPositive ? `+${mov.quantity}` : isNegative ? `-${mov.quantity}` : mov.quantity}
                       </td>
 
-                      {/* Previous vs New Stock */}
-                      <td className="py-3.5 px-4 text-center">
-                        <div className="inline-flex items-center gap-1.5 font-mono text-xs text-slate-600 bg-slate-50 px-2 py-1 rounded-lg border border-slate-200/80">
-                          <span>{mov.previousTotal}</span>
-                          <span className="text-slate-400">→</span>
-                          <span className="font-bold text-slate-900">{mov.newTotal}</span>
-                          <span className="text-[10px] text-slate-400">
-                            (Rsv: {mov.newReserved})
-                          </span>
-                        </div>
+                      <td className="py-3.5 px-4 text-right text-[12.5px] text-ink-2 tabular-nums whitespace-nowrap">
+                        <span className="font-mono">{mov.previousTotal}</span>
+                        <span className="mx-1.5 text-ink-subtle">→</span>
+                        <span className="font-mono font-medium text-ink">{mov.newTotal}</span>
+                        <span className="ml-2 text-[11px] text-ink-muted">reserved <span className="font-mono">{mov.newReserved}</span></span>
                       </td>
 
-                      {/* Reference & Reason */}
                       <td className="py-3.5 px-4">
-                        <div className="font-semibold text-slate-800 text-xs">
-                          {mov.referenceType}: <span className="font-mono text-blue-600">{mov.referenceId || 'N/A'}</span>
+                        <div className="text-[12.5px] text-ink">
+                          {mov.referenceType}{' '}
+                          <span className="font-mono text-ink-2">{mov.referenceId || '—'}</span>
                         </div>
-                        <div className="text-[11px] text-slate-500 mt-0.5 max-w-xs truncate">
+                        <div className="text-[12px] text-ink-muted mt-0.5 max-w-xs truncate">
                           {mov.reason || '—'}
                         </div>
                       </td>
 
-                      {/* Performed by */}
-                      <td className="py-3.5 px-4">
-                        <div className="font-medium text-slate-800 text-xs">{mov.performedByName}</div>
+                      <td className="py-3.5 px-4 text-[13px] text-ink-2 whitespace-nowrap">
+                        {mov.performedByName}
                       </td>
                     </tr>
                   );
@@ -340,30 +299,28 @@ export const Inventory = ({ onNavigate }) => {
         <Pagination pagination={pagination} onPageChange={(p) => fetchMovements(p)} />
       </div>
 
-      {/* Modal: Manual Stock Adjustment */}
+      {/* Adjust Stock Modal */}
       <Modal
         isOpen={adjustModalOpen}
         onClose={() => setAdjustModalOpen(false)}
-        title="Manual Stock Adjustment"
-        subtitle="Record inventory count adjustments for audit tracking. Never results in negative stock."
+        title="Manual stock adjustment"
+        subtitle="Audit count variances without ever allowing negative unreserved inventory."
         maxWidth="max-w-md"
       >
         <form onSubmit={handleAdjustSubmit} className="space-y-4">
           <div>
-            <label className="block text-xs font-semibold text-slate-700 uppercase mb-1">
-              Select Spare Part *
-            </label>
+            <label className="wp-label">Spare part</label>
             <select
               required
               value={adjustForm.partId}
               onChange={(e) => setAdjustForm({ ...adjustForm, partId: e.target.value })}
-              className="w-full px-3 py-2 text-sm bg-slate-50 border border-slate-200 rounded-xl focus:bg-white focus:outline-none focus:ring-2 focus:ring-slate-900"
+              className="wp-input"
             >
               {parts.map((p) => {
                 const avail = (p.totalQuantity || 0) - (p.reservedQuantity || 0);
                 return (
                   <option key={p._id} value={p._id}>
-                    {p.name} ({p.sku}) — Avail: {avail} (Total: {p.totalQuantity}, Rsvd: {p.reservedQuantity})
+                    {p.name} ({p.sku}) — avail {avail}
                   </option>
                 );
               })}
@@ -371,163 +328,147 @@ export const Inventory = ({ onNavigate }) => {
           </div>
 
           <div>
-            <label className="block text-xs font-semibold text-slate-700 uppercase mb-1">
-              Adjustment Type *
-            </label>
-            <div className="grid grid-cols-2 gap-3">
+            <label className="wp-label">Direction</label>
+            <div className="grid grid-cols-2 gap-2.5">
               <button
                 type="button"
                 onClick={() => setAdjustForm({ ...adjustForm, adjustmentType: 'INCREASE' })}
-                className={`py-2 px-3 text-xs font-semibold rounded-xl border transition-all ${
+                className={`h-9 text-[13px] font-medium rounded-control border transition-colors duration-[120ms] ${
                   adjustForm.adjustmentType === 'INCREASE'
-                    ? 'bg-emerald-50 text-emerald-700 border-emerald-300 ring-2 ring-emerald-500/20'
-                    : 'bg-white text-slate-600 border-slate-200 hover:bg-slate-50'
+                    ? 'bg-status-ok-soft text-status-ok border-status-ok-rule'
+                    : 'bg-paper-2 text-ink-2 border-rule hover:bg-paper'
                 }`}
               >
-                + Increase Stock
+                Increase stock
               </button>
               <button
                 type="button"
                 onClick={() => setAdjustForm({ ...adjustForm, adjustmentType: 'DECREASE' })}
-                className={`py-2 px-3 text-xs font-semibold rounded-xl border transition-all ${
+                className={`h-9 text-[13px] font-medium rounded-control border transition-colors duration-[120ms] ${
                   adjustForm.adjustmentType === 'DECREASE'
-                    ? 'bg-rose-50 text-rose-700 border-rose-300 ring-2 ring-rose-500/20'
-                    : 'bg-white text-slate-600 border-slate-200 hover:bg-slate-50'
+                    ? 'bg-status-bad-soft text-status-bad border-status-bad-rule'
+                    : 'bg-paper-2 text-ink-2 border-rule hover:bg-paper'
                 }`}
               >
-                - Decrease Stock
+                Decrease stock
               </button>
             </div>
           </div>
 
           <div>
-            <label className="block text-xs font-semibold text-slate-700 uppercase mb-1">
-              Quantity to Adjust *
-            </label>
+            <label className="wp-label">Quantity</label>
             <input
               type="number"
               required
               min="1"
               value={adjustForm.quantity}
               onChange={(e) => setAdjustForm({ ...adjustForm, quantity: e.target.value })}
-              className="w-full px-3 py-2 text-sm bg-slate-50 border border-slate-200 rounded-xl focus:bg-white focus:outline-none focus:ring-2 focus:ring-slate-900"
+              className="wp-input font-mono"
             />
           </div>
 
           <div>
-            <label className="block text-xs font-semibold text-slate-700 uppercase mb-1">
-              Reason / Category *
-            </label>
+            <label className="wp-label">Reason</label>
             <select
               value={adjustForm.reason}
               onChange={(e) => setAdjustForm({ ...adjustForm, reason: e.target.value })}
-              className="w-full px-3 py-2 text-sm bg-slate-50 border border-slate-200 rounded-xl focus:bg-white focus:outline-none focus:ring-2 focus:ring-slate-900"
+              className="wp-input"
             >
-              <option value="Cycle Count Audit Variance">Cycle Count Audit Variance</option>
-              <option value="Damaged Stock Write-off">Damaged Stock Write-off</option>
-              <option value="Supplier Return">Supplier Return</option>
-              <option value="Found Unrecorded Stock">Found Unrecorded Stock</option>
-              <option value="Initial Physical Audit Adjustment">Initial Physical Audit Adjustment</option>
+              <option value="Cycle Count Audit Variance">Cycle count audit variance</option>
+              <option value="Damaged Stock Write-off">Damaged stock write-off</option>
+              <option value="Supplier Return">Supplier return</option>
+              <option value="Found Unrecorded Stock">Found unrecorded stock</option>
+              <option value="Initial Physical Audit Adjustment">Initial physical audit adjustment</option>
             </select>
           </div>
 
           <div>
-            <label className="block text-xs font-semibold text-slate-700 uppercase mb-1">
-              Audit Notes
-            </label>
+            <label className="wp-label">Notes</label>
             <textarea
               rows="2"
               value={adjustForm.notes}
               onChange={(e) => setAdjustForm({ ...adjustForm, notes: e.target.value })}
-              placeholder="e.g. Audit conducted on Rack B..."
-              className="w-full px-3 py-2 text-sm bg-slate-50 border border-slate-200 rounded-xl focus:bg-white focus:outline-none focus:ring-2 focus:ring-slate-900"
+              placeholder="Audit conducted on Rack B..."
+              className="wp-textarea"
             />
           </div>
 
-          <div className="flex justify-end gap-3 pt-4 border-t border-slate-100">
+          <div className="flex justify-end gap-2.5 pt-4 border-t border-rule">
             <Button variant="secondary" onClick={() => setAdjustModalOpen(false)}>
               Cancel
             </Button>
             <Button type="submit" variant="primary" loading={submitting}>
-              Apply Adjustment
+              Apply adjustment
             </Button>
           </div>
         </form>
       </Modal>
 
-      {/* Modal: Direct Manual Stock Receipt */}
+      {/* Direct Stock Receipt Modal */}
       <Modal
         isOpen={receiveModalOpen}
         onClose={() => setReceiveModalOpen(false)}
-        title="Direct Stock Intake"
-        subtitle="Log received parts into inventory and automatically trigger reservation for waiting repair jobs."
+        title="Direct stock receipt"
+        subtitle="Record incoming units and automatically check waiting repair jobs."
         maxWidth="max-w-md"
       >
         <form onSubmit={handleReceiveSubmit} className="space-y-4">
           <div>
-            <label className="block text-xs font-semibold text-slate-700 uppercase mb-1">
-              Select Spare Part *
-            </label>
+            <label className="wp-label">Spare part</label>
             <select
               required
               value={receiveForm.partId}
               onChange={(e) => setReceiveForm({ ...receiveForm, partId: e.target.value })}
-              className="w-full px-3 py-2 text-sm bg-slate-50 border border-slate-200 rounded-xl focus:bg-white focus:outline-none focus:ring-2 focus:ring-slate-900"
+              className="wp-input"
             >
               {parts.map((p) => (
                 <option key={p._id} value={p._id}>
-                  {p.name} ({p.sku}) — Current: {p.totalQuantity}
+                  {p.name} ({p.sku}) — total {p.totalQuantity}
                 </option>
               ))}
             </select>
           </div>
 
           <div>
-            <label className="block text-xs font-semibold text-slate-700 uppercase mb-1">
-              Quantity Received *
-            </label>
+            <label className="wp-label">Quantity received</label>
             <input
               type="number"
               required
               min="1"
               value={receiveForm.quantity}
               onChange={(e) => setReceiveForm({ ...receiveForm, quantity: e.target.value })}
-              className="w-full px-3 py-2 text-sm bg-slate-50 border border-slate-200 rounded-xl focus:bg-white focus:outline-none focus:ring-2 focus:ring-slate-900"
+              className="wp-input font-mono"
             />
           </div>
 
           <div>
-            <label className="block text-xs font-semibold text-slate-700 uppercase mb-1">
-              Delivery Challan / Invoice Reference
-            </label>
+            <label className="wp-label">Delivery challan / invoice reference</label>
             <input
               type="text"
               value={receiveForm.referenceNumber}
               onChange={(e) => setReceiveForm({ ...receiveForm, referenceNumber: e.target.value })}
-              placeholder="e.g. DC-2025-998"
-              className="w-full px-3 py-2 text-sm bg-slate-50 border border-slate-200 rounded-xl focus:bg-white focus:outline-none focus:ring-2 focus:ring-slate-900"
+              placeholder="DC-2025-998"
+              className="wp-input font-mono"
             />
           </div>
 
           <div>
-            <label className="block text-xs font-semibold text-slate-700 uppercase mb-1">
-              Notes
-            </label>
+            <label className="wp-label">Notes</label>
             <textarea
               rows="2"
               value={receiveForm.notes}
               onChange={(e) => setReceiveForm({ ...receiveForm, notes: e.target.value })}
-              placeholder="e.g. Direct supplier express intake..."
-              className="w-full px-3 py-2 text-sm bg-slate-50 border border-slate-200 rounded-xl focus:bg-white focus:outline-none focus:ring-2 focus:ring-slate-900"
+              placeholder="Express supplier delivery..."
+              className="wp-textarea"
             />
           </div>
 
-          <div className="flex justify-end gap-3 pt-4 border-t border-slate-100">
+          <div className="flex justify-end gap-2.5 pt-4 border-t border-rule">
             <Button variant="secondary" onClick={() => setReceiveModalOpen(false)}>
               Cancel
             </Button>
             <Button type="submit" variant="primary" loading={submitting}>
-              Receive into Inventory
+              Receive into stock
             </Button>
           </div>
         </form>

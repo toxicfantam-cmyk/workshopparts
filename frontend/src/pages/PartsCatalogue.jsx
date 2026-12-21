@@ -1,17 +1,13 @@
 import React, { useState, useEffect } from 'react';
 import {
-  Package,
   Plus,
   Search,
-  Filter,
   Eye,
   Edit2,
   Trash2,
-  AlertTriangle,
-  ArrowUpDown,
+  LayoutGrid,
+  List,
   MapPin,
-  ExternalLink,
-  Layers,
 } from 'lucide-react';
 import { partsAPI, suppliersAPI } from '../services/api';
 import { useAuth } from '../context/AuthContext';
@@ -23,20 +19,24 @@ import { ConfirmDialog } from '../components/common/ConfirmDialog';
 import { EmptyState } from '../components/common/EmptyState';
 import { LoadingSkeleton } from '../components/common/LoadingSkeleton';
 import { Pagination } from '../components/common/Pagination';
-import { formatCurrency, formatDate, getStockStatusConfig } from '../utils/formatters';
+import {
+  formatCurrency,
+  formatDate,
+  getStockStatusConfig,
+  getPartCategoryImage,
+} from '../utils/formatters';
 
-export const PartsCatalogue = ({ initialPartId, onQuickAction }) => {
+export const PartsCatalogue = ({ initialPartId }) => {
   const { isManager, isAdmin } = useAuth();
   const { showToast } = useNotification();
 
-  // Parts list state
   const [parts, setParts] = useState([]);
   const [pagination, setPagination] = useState(null);
   const [categories, setCategories] = useState([]);
   const [suppliers, setSuppliers] = useState([]);
   const [loading, setLoading] = useState(true);
+  const [viewMode, setViewMode] = useState('table');
 
-  // Filters
   const [search, setSearch] = useState('');
   const [selectedCategory, setSelectedCategory] = useState('all');
   const [selectedSupplier, setSelectedSupplier] = useState('all');
@@ -45,7 +45,6 @@ export const PartsCatalogue = ({ initialPartId, onQuickAction }) => {
   const [sortOrder, setSortOrder] = useState('desc');
   const [currentPage, setCurrentPage] = useState(1);
 
-  // Modals state
   const [detailModalOpen, setDetailModalOpen] = useState(false);
   const [selectedPartDetail, setSelectedPartDetail] = useState(null);
   const [partModalOpen, setPartModalOpen] = useState(false);
@@ -54,7 +53,6 @@ export const PartsCatalogue = ({ initialPartId, onQuickAction }) => {
   const [partToDelete, setPartToDelete] = useState(null);
   const [submitting, setSubmitting] = useState(false);
 
-  // Form state
   const [formData, setFormData] = useState({
     sku: '',
     name: '',
@@ -73,7 +71,6 @@ export const PartsCatalogue = ({ initialPartId, onQuickAction }) => {
     unit: 'pcs',
   });
 
-  // Load initial filters metadata
   useEffect(() => {
     const fetchMetadata = async () => {
       try {
@@ -90,13 +87,12 @@ export const PartsCatalogue = ({ initialPartId, onQuickAction }) => {
     fetchMetadata();
   }, []);
 
-  // Fetch parts list
   const fetchParts = async (page = 1) => {
     setLoading(true);
     try {
       const res = await partsAPI.getParts({
         page,
-        limit: 10,
+        limit: viewMode === 'grid' ? 12 : 10,
         search,
         category: selectedCategory,
         supplier: selectedSupplier,
@@ -109,7 +105,7 @@ export const PartsCatalogue = ({ initialPartId, onQuickAction }) => {
         setPagination(res.data.pagination);
         setCurrentPage(page);
       }
-    } catch (err) {
+    } catch {
       showToast('Failed to load parts catalogue', 'error');
     } finally {
       setLoading(false);
@@ -118,9 +114,8 @@ export const PartsCatalogue = ({ initialPartId, onQuickAction }) => {
 
   useEffect(() => {
     fetchParts(1);
-  }, [search, selectedCategory, selectedSupplier, stockStatusFilter, sortBy, sortOrder]);
+  }, [search, selectedCategory, selectedSupplier, stockStatusFilter, sortBy, sortOrder, viewMode]);
 
-  // Deep view part details if initialPartId passed
   useEffect(() => {
     if (initialPartId) {
       handleViewDetails(initialPartId);
@@ -134,7 +129,7 @@ export const PartsCatalogue = ({ initialPartId, onQuickAction }) => {
         setSelectedPartDetail(res.data);
         setDetailModalOpen(true);
       }
-    } catch (err) {
+    } catch {
       showToast('Failed to load part details', 'error');
     }
   };
@@ -218,8 +213,7 @@ export const PartsCatalogue = ({ initialPartId, onQuickAction }) => {
       setPartModalOpen(false);
       fetchParts(currentPage);
     } catch (err) {
-      const msg = err.response?.data?.message || 'Failed to save part';
-      showToast(msg, 'error');
+      showToast(err.response?.data?.message || 'Failed to save part', 'error');
     } finally {
       setSubmitting(false);
     }
@@ -235,126 +229,210 @@ export const PartsCatalogue = ({ initialPartId, onQuickAction }) => {
       setPartToDelete(null);
       fetchParts(currentPage);
     } catch (err) {
-      const msg = err.response?.data?.message || 'Failed to delete part';
-      showToast(msg, 'error');
+      showToast(err.response?.data?.message || 'Failed to delete part', 'error');
     } finally {
       setSubmitting(false);
     }
   };
 
   return (
-    <div className="space-y-5">
-      {/* Action Header */}
-      <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4">
+    <div className="space-y-6 animate-sheet-in">
+      {/* Header */}
+      <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4 pb-5 border-b border-rule">
         <div>
-          <h2 className="text-xl font-bold tracking-tight text-slate-900">Spare Parts Inventory</h2>
-          <p className="text-xs text-slate-500 mt-0.5">
-            Full component catalogue with SKU tracking, stock availability & rack bin mapping
+          <h2 className="font-display text-[2rem] font-normal tracking-[-0.025em] leading-none text-ink">
+            Spare parts catalogue
+          </h2>
+          <p className="text-[13.5px] text-ink-muted mt-2">
+            Component register with SKU indexing, vehicle compatibility, pricing and bin locations.
           </p>
         </div>
-        {isManager && (
-          <Button
-            variant="primary"
-            size="md"
-            onClick={handleOpenCreateModal}
-            icon={Plus}
-          >
-            Add New Part
-          </Button>
-        )}
-      </div>
 
-      {/* Filter and Search Bar */}
-      <div className="bg-white p-4 rounded-2xl border border-slate-200/80 shadow-2xs space-y-3">
-        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-3">
-          {/* Search Input */}
-          <div className="lg:col-span-2 relative">
-            <Search className="absolute left-3 top-2.5 w-4 h-4 text-slate-400" />
-            <input
-              type="text"
-              value={search}
-              onChange={(e) => setSearch(e.target.value)}
-              placeholder="Search by part name, SKU, brand, vehicle..."
-              className="w-full pl-9 pr-3 py-2 text-xs bg-slate-50 border border-slate-200 rounded-xl focus:bg-white focus:outline-none focus:ring-2 focus:ring-slate-900 text-slate-900"
-            />
-          </div>
-
-          {/* Category Filter */}
-          <div>
-            <select
-              value={selectedCategory}
-              onChange={(e) => setSelectedCategory(e.target.value)}
-              className="w-full px-3 py-2 text-xs bg-slate-50 border border-slate-200 rounded-xl focus:bg-white focus:outline-none focus:ring-2 focus:ring-slate-900 text-slate-900"
+        <div className="flex items-center gap-2.5 shrink-0">
+          <div className="inline-flex border border-rule rounded-control bg-paper-2 p-0.5">
+            <button
+              type="button"
+              onClick={() => setViewMode('table')}
+              aria-label="Table view"
+              className={`h-8 w-8 rounded-[4px] flex items-center justify-center transition-colors duration-[120ms] ${
+                viewMode === 'table' ? 'bg-ink text-paper-2' : 'text-ink-muted hover:text-ink'
+              }`}
             >
-              <option value="all">All Categories</option>
-              {categories.map((c) => (
-                <option key={c} value={c}>
-                  {c}
-                </option>
-              ))}
-            </select>
+              <List className="w-4 h-4" strokeWidth={1.7} />
+            </button>
+            <button
+              type="button"
+              onClick={() => setViewMode('grid')}
+              aria-label="Gallery view"
+              className={`h-8 w-8 rounded-[4px] flex items-center justify-center transition-colors duration-[120ms] ${
+                viewMode === 'grid' ? 'bg-ink text-paper-2' : 'text-ink-muted hover:text-ink'
+              }`}
+            >
+              <LayoutGrid className="w-4 h-4" strokeWidth={1.7} />
+            </button>
           </div>
 
-          {/* Supplier Filter */}
-          <div>
-            <select
-              value={selectedSupplier}
-              onChange={(e) => setSelectedSupplier(e.target.value)}
-              className="w-full px-3 py-2 text-xs bg-slate-50 border border-slate-200 rounded-xl focus:bg-white focus:outline-none focus:ring-2 focus:ring-slate-900 text-slate-900"
-            >
-              <option value="all">All Suppliers</option>
-              {suppliers.map((s) => (
-                <option key={s._id} value={s._id}>
-                  {s.name}
-                </option>
-              ))}
-            </select>
-          </div>
-
-          {/* Stock Condition */}
-          <div>
-            <select
-              value={stockStatusFilter}
-              onChange={(e) => setStockStatusFilter(e.target.value)}
-              className="w-full px-3 py-2 text-xs bg-slate-50 border border-slate-200 rounded-xl focus:bg-white focus:outline-none focus:ring-2 focus:ring-slate-900 text-slate-900"
-            >
-              <option value="all">All Stock Statuses</option>
-              <option value="in_stock">In Stock</option>
-              <option value="low_stock">Low Stock (≤ Min Level)</option>
-              <option value="out_of_stock">Out of Stock (0 Available)</option>
-            </select>
-          </div>
+          {isManager && (
+            <Button variant="primary" size="md" onClick={handleOpenCreateModal} icon={Plus}>
+              Add part
+            </Button>
+          )}
         </div>
       </div>
 
-      {/* Parts Table */}
-      <div className="bg-white rounded-2xl border border-slate-200/80 shadow-2xs overflow-hidden">
+      {/* Filters */}
+      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-12 gap-3">
+        <div className="lg:col-span-4 relative">
+          <Search className="absolute left-3 top-2.5 w-4 h-4 text-ink-subtle" strokeWidth={1.75} />
+          <input
+            type="text"
+            value={search}
+            onChange={(e) => setSearch(e.target.value)}
+            placeholder="Search name, SKU, brand, vehicle..."
+            className="wp-input !pl-9"
+          />
+        </div>
+
+        <div className="lg:col-span-2">
+          <select
+            aria-label="Filter by category"
+            value={selectedCategory}
+            onChange={(e) => setSelectedCategory(e.target.value)}
+            className="wp-input"
+          >
+            <option value="all">All categories</option>
+            {categories.map((c) => (
+              <option key={c} value={c}>
+                {c}
+              </option>
+            ))}
+          </select>
+        </div>
+
+        <div className="lg:col-span-2">
+          <select
+            aria-label="Filter by supplier"
+            value={selectedSupplier}
+            onChange={(e) => setSelectedSupplier(e.target.value)}
+            className="wp-input"
+          >
+            <option value="all">All suppliers</option>
+            {suppliers.map((s) => (
+              <option key={s._id} value={s._id}>
+                {s.name}
+              </option>
+            ))}
+          </select>
+        </div>
+
+        <div className="lg:col-span-2">
+          <select
+            aria-label="Filter by stock status"
+            value={stockStatusFilter}
+            onChange={(e) => setStockStatusFilter(e.target.value)}
+            className="wp-input"
+          >
+            <option value="all">All stock states</option>
+            <option value="in_stock">In stock</option>
+            <option value="low_stock">Low stock</option>
+            <option value="out_of_stock">Out of stock</option>
+          </select>
+        </div>
+
+        <div className="lg:col-span-2">
+          <select
+            aria-label="Sort parts"
+            value={`${sortBy}:${sortOrder}`}
+            onChange={(e) => {
+              const [field, dir] = e.target.value.split(':');
+              setSortBy(field);
+              setSortOrder(dir);
+            }}
+            className="wp-input"
+          >
+            <option value="createdAt:desc">Newest first</option>
+            <option value="name:asc">Name A to Z</option>
+            <option value="price:asc">Price low to high</option>
+            <option value="price:desc">Price high to low</option>
+            <option value="availableQuantity:asc">Lowest stock</option>
+          </select>
+        </div>
+      </div>
+
+      {/* Catalogue Content */}
+      <div className="wp-panel overflow-hidden">
         {loading ? (
           <div className="p-6">
-            <LoadingSkeleton rows={8} cols={6} />
+            <LoadingSkeleton rows={7} cols={6} />
           </div>
         ) : parts.length === 0 ? (
           <EmptyState
             title="No spare parts found"
-            description="No parts match your filter criteria. Try adjusting the search term or category."
-            actionLabel={isManager ? 'Add New Part' : null}
+            description="No items match the current filters. Try clearing your search or selecting another category."
+            actionLabel={isManager ? 'Add new part' : null}
             onAction={handleOpenCreateModal}
           />
+        ) : viewMode === 'grid' ? (
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 divide-y sm:divide-y-0 border-b border-rule gap-px bg-rule">
+            {parts.map((part) => {
+              const statusCfg = getStockStatusConfig(part);
+              const available = (part.totalQuantity || 0) - (part.reservedQuantity || 0);
+              return (
+                <article
+                  key={part._id}
+                  onClick={() => handleViewDetails(part._id)}
+                  className="bg-paper-2 p-5 flex flex-col cursor-pointer hover:bg-paper transition-colors duration-[140ms] min-w-0"
+                >
+                  <div className="aspect-[16/11] w-full overflow-hidden rounded-control bg-paper-3 border border-rule mb-4">
+                    <img
+                      src={getPartCategoryImage(part.category)}
+                      alt={part.name}
+                      width="480"
+                      height="330"
+                      className="w-full h-full object-cover object-center"
+                    />
+                  </div>
+                  <div className="flex items-center justify-between gap-2 mb-1.5">
+                    <span className="font-mono text-[11.5px] text-accent font-medium">{part.sku}</span>
+                    <Badge variant={statusCfg.color} size="sm">
+                      {statusCfg.label}
+                    </Badge>
+                  </div>
+                  <h3 className="font-display text-[1.15rem] font-medium leading-snug text-ink">
+                    {part.name}
+                  </h3>
+                  <p className="text-[12.5px] text-ink-muted mt-1">
+                    {part.category} · {part.brand}
+                  </p>
+                  <div className="mt-auto pt-4 border-t border-rule flex items-baseline justify-between gap-2 text-[13px] mt-4">
+                    <span className="font-display text-[1.3rem] font-medium text-ink tabular-nums">
+                      {formatCurrency(part.sellingPrice)}
+                    </span>
+                    <span className="text-[12px] text-ink-2 tabular-nums">
+                      <span className="font-mono text-ink">{available}</span> avail, <span className="font-mono">{part.totalQuantity}</span> total
+                    </span>
+                  </div>
+                </article>
+              );
+            })}
+          </div>
         ) : (
           <div className="overflow-x-auto">
-            <table className="w-full text-left text-xs">
-              <thead className="bg-slate-50/80 text-slate-500 uppercase tracking-wider font-semibold border-b border-slate-200/80">
+            <table className="w-full text-left border-collapse">
+              <thead className="wp-table-head">
                 <tr>
-                  <th className="py-3 px-4">SKU & Part Name</th>
-                  <th className="py-3 px-4">Category & Brand</th>
-                  <th className="py-3 px-4">Location</th>
-                  <th className="py-3 px-4 text-center">Stock Levels</th>
-                  <th className="py-3 px-4">Status</th>
-                  <th className="py-3 px-4 text-right">Price (₹)</th>
-                  <th className="py-3 px-4 text-right">Actions</th>
+                  <th>Part &amp; SKU</th>
+                  <th>Category</th>
+                  <th>Bin location</th>
+                  <th className="text-right">Total</th>
+                  <th className="text-right">Reserved</th>
+                  <th className="text-right">Available</th>
+                  <th>Status</th>
+                  <th className="text-right">Retail / Cost</th>
+                  <th className="text-right">Actions</th>
                 </tr>
               </thead>
-              <tbody className="divide-y divide-slate-100">
+              <tbody>
                 {parts.map((part) => {
                   const statusCfg = getStockStatusConfig(part);
                   const available = (part.totalQuantity || 0) - (part.reservedQuantity || 0);
@@ -362,95 +440,106 @@ export const PartsCatalogue = ({ initialPartId, onQuickAction }) => {
                   return (
                     <tr
                       key={part._id}
-                      className="hover:bg-slate-50/60 transition-colors group cursor-pointer"
+                      className="wp-table-row cursor-pointer"
                       onClick={() => handleViewDetails(part._id)}
                     >
-                      {/* SKU & Part Name */}
                       <td className="py-3.5 px-4">
-                        <div className="font-semibold text-slate-900 text-sm">{part.name}</div>
-                        <div className="font-mono text-xs text-blue-600 font-medium mt-0.5">{part.sku}</div>
-                      </td>
-
-                      {/* Category & Brand */}
-                      <td className="py-3.5 px-4">
-                        <div className="text-slate-800 font-medium">{part.category}</div>
-                        <div className="text-slate-500 text-[11px]">{part.brand}</div>
-                      </td>
-
-                      {/* Location */}
-                      <td className="py-3.5 px-4">
-                        <div className="inline-flex items-center gap-1 text-slate-600 bg-slate-100/80 px-2 py-0.5 rounded-md font-mono text-[11px]">
-                          <MapPin className="w-3 h-3 text-slate-400" />
-                          {part.storageLocation?.rack || 'Rack A'} • {part.storageLocation?.bin || 'Bin 01'}
-                        </div>
-                      </td>
-
-                      {/* Stock Numbers (Total, Reserved, Available) */}
-                      <td className="py-3.5 px-4 text-center">
-                        <div className="inline-flex items-center gap-3 bg-slate-50 border border-slate-200/80 rounded-xl px-3 py-1">
-                          <div className="text-left">
-                            <span className="block text-[10px] text-slate-400 uppercase font-semibold">Total</span>
-                            <span className="font-semibold text-slate-800">{part.totalQuantity}</span>
-                          </div>
-                          <div className="h-6 w-px bg-slate-200" />
-                          <div className="text-left">
-                            <span className="block text-[10px] text-slate-400 uppercase font-semibold">Rsvd</span>
-                            <span className="font-semibold text-amber-600">{part.reservedQuantity}</span>
-                          </div>
-                          <div className="h-6 w-px bg-slate-200" />
-                          <div className="text-left">
-                            <span className="block text-[10px] text-slate-400 uppercase font-semibold">Avail</span>
-                            <span
-                              className={`font-bold ${
-                                available <= 0 ? 'text-rose-600' : 'text-emerald-700'
-                              }`}
-                            >
-                              {available}
-                            </span>
+                        <div className="flex items-center gap-3.5 min-w-[230px]">
+                          <img
+                            src={getPartCategoryImage(part.category)}
+                            alt=""
+                            width="44"
+                            height="44"
+                            className="w-11 h-11 rounded-control object-cover border border-rule bg-paper-3 shrink-0"
+                          />
+                          <div className="min-w-0">
+                            <div className="text-[13.5px] font-medium text-ink truncate">
+                              {part.name}
+                            </div>
+                            <div className="font-mono text-[11.5px] text-accent mt-0.5">
+                              {part.sku}
+                            </div>
                           </div>
                         </div>
                       </td>
 
-                      {/* Status Badge */}
+                      <td className="py-3.5 px-4">
+                        <div className="text-[13px] text-ink-2">{part.category}</div>
+                        <div className="text-[12px] text-ink-muted">{part.brand}</div>
+                      </td>
+
+                      <td className="py-3.5 px-4">
+                        <div className="inline-flex items-center gap-1.5 font-mono text-[11.5px] text-ink-2 whitespace-nowrap">
+                          <MapPin className="w-3.5 h-3.5 text-ink-subtle" strokeWidth={1.6} />
+                          <span>
+                            {part.storageLocation?.rack || 'Rack A'} / {part.storageLocation?.bin || 'Bin 01'}
+                          </span>
+                        </div>
+                      </td>
+
+                      <td className="py-3.5 px-4 text-right font-mono text-[13px] text-ink-2 tabular-nums">
+                        {part.totalQuantity}
+                      </td>
+
+                      <td className="py-3.5 px-4 text-right font-mono text-[13px] text-status-warn tabular-nums">
+                        {part.reservedQuantity}
+                      </td>
+
+                      <td
+                        className={`py-3.5 px-4 text-right font-mono text-[13px] font-medium tabular-nums ${
+                          available <= 0 ? 'text-status-bad' : 'text-status-ok'
+                        }`}
+                      >
+                        {available}
+                      </td>
+
                       <td className="py-3.5 px-4">
                         <Badge variant={statusCfg.color}>{statusCfg.label}</Badge>
                       </td>
 
-                      {/* Selling & Purchase Price */}
-                      <td className="py-3.5 px-4 text-right">
-                        <div className="font-bold text-slate-900 text-sm">{formatCurrency(part.sellingPrice)}</div>
-                        <div className="text-[11px] text-slate-400">Cost: {formatCurrency(part.purchasePrice)}</div>
+                      <td className="py-3.5 px-4 text-right whitespace-nowrap">
+                        <div className="font-mono text-[13.5px] font-medium text-ink tabular-nums">
+                          {formatCurrency(part.sellingPrice)}
+                        </div>
+                        <div className="font-mono text-[11.5px] text-ink-muted tabular-nums">
+                          {formatCurrency(part.purchasePrice)}
+                        </div>
                       </td>
 
-                      {/* Action buttons */}
                       <td className="py-3.5 px-4 text-right" onClick={(e) => e.stopPropagation()}>
-                        <div className="flex items-center justify-end gap-1">
+                        <div className="inline-flex items-center gap-1">
                           <button
+                            type="button"
                             onClick={() => handleViewDetails(part._id)}
-                            className="p-1.5 text-slate-400 hover:text-slate-700 hover:bg-slate-100 rounded-lg transition-colors"
-                            title="View Details"
+                            className="p-1.5 text-ink-muted hover:text-ink hover:bg-paper-3 rounded-control transition-colors duration-[120ms]"
+                            title="Inspect part"
+                            aria-label="Inspect part"
                           >
-                            <Eye className="w-4 h-4" />
+                            <Eye className="w-4 h-4" strokeWidth={1.6} />
                           </button>
                           {isManager && (
                             <button
+                              type="button"
                               onClick={() => handleOpenEditModal(part)}
-                              className="p-1.5 text-slate-400 hover:text-blue-600 hover:bg-blue-50 rounded-lg transition-colors"
-                              title="Edit Part"
+                              className="p-1.5 text-ink-muted hover:text-accent hover:bg-accent-soft rounded-control transition-colors duration-[120ms]"
+                              title="Edit part"
+                              aria-label="Edit part"
                             >
-                              <Edit2 className="w-4 h-4" />
+                              <Edit2 className="w-4 h-4" strokeWidth={1.6} />
                             </button>
                           )}
                           {isAdmin && (
                             <button
+                              type="button"
                               onClick={() => {
                                 setPartToDelete(part);
                                 setDeleteDialogOpen(true);
                               }}
-                              className="p-1.5 text-slate-400 hover:text-rose-600 hover:bg-rose-50 rounded-lg transition-colors"
-                              title="Delete Part"
+                              className="p-1.5 text-ink-muted hover:text-status-bad hover:bg-status-bad-soft rounded-control transition-colors duration-[120ms]"
+                              title="Delete part"
+                              aria-label="Delete part"
                             >
-                              <Trash2 className="w-4 h-4" />
+                              <Trash2 className="w-4 h-4" strokeWidth={1.6} />
                             </button>
                           )}
                         </div>
@@ -463,61 +552,85 @@ export const PartsCatalogue = ({ initialPartId, onQuickAction }) => {
           </div>
         )}
 
-        {/* Pagination */}
         <Pagination pagination={pagination} onPageChange={(p) => fetchParts(p)} />
       </div>
 
-      {/* Part Detail Inspection Drawer / Modal */}
+      {/* Part Detail Inspection Modal */}
       {selectedPartDetail && (
         <Modal
           isOpen={detailModalOpen}
           onClose={() => setDetailModalOpen(false)}
           title={selectedPartDetail.part.name}
-          subtitle={`SKU: ${selectedPartDetail.part.sku} • Category: ${selectedPartDetail.part.category}`}
+          subtitle={`${selectedPartDetail.part.sku} — ${selectedPartDetail.part.category}, ${selectedPartDetail.part.brand}`}
           maxWidth="max-w-2xl"
         >
           <div className="space-y-6">
-            {/* Top Overview Cards */}
-            <div className="grid grid-cols-3 gap-3">
-              <div className="p-3 bg-slate-50 rounded-xl border border-slate-200">
-                <span className="text-[10px] uppercase font-bold text-slate-400">Available Stock</span>
-                <div className="text-xl font-bold text-slate-900 mt-1">
-                  {selectedPartDetail.part.availableQuantity} {selectedPartDetail.part.unit}
-                </div>
-                <span className="text-[11px] text-slate-500">
-                  {selectedPartDetail.part.totalQuantity} total • {selectedPartDetail.part.reservedQuantity} reserved
-                </span>
+            <div className="grid grid-cols-1 sm:grid-cols-12 gap-5 items-stretch">
+              <div className="sm:col-span-5 aspect-square rounded-control overflow-hidden border border-rule bg-paper-3">
+                <img
+                  src={getPartCategoryImage(selectedPartDetail.part.category)}
+                  alt={selectedPartDetail.part.name}
+                  width="360"
+                  height="360"
+                  className="w-full h-full object-cover"
+                />
               </div>
-              <div className="p-3 bg-slate-50 rounded-xl border border-slate-200">
-                <span className="text-[10px] uppercase font-bold text-slate-400">Retail / Cost</span>
-                <div className="text-xl font-bold text-slate-900 mt-1">
-                  {formatCurrency(selectedPartDetail.part.sellingPrice)}
+
+              <div className="sm:col-span-7 flex flex-col justify-between divide-y divide-rule border-y border-rule text-[13px]">
+                <div className="py-3 flex justify-between items-baseline">
+                  <span className="text-ink-muted">Available quantity</span>
+                  <span className="font-display text-[1.4rem] font-medium text-ink tabular-nums">
+                    {selectedPartDetail.part.availableQuantity} {selectedPartDetail.part.unit}
+                  </span>
                 </div>
-                <span className="text-[11px] text-slate-500">
-                  Cost: {formatCurrency(selectedPartDetail.part.purchasePrice)}
-                </span>
-              </div>
-              <div className="p-3 bg-slate-50 rounded-xl border border-slate-200">
-                <span className="text-[10px] uppercase font-bold text-slate-400">Storage Location</span>
-                <div className="text-sm font-bold text-slate-900 mt-1">
-                  {selectedPartDetail.part.storageLocation?.rack}
+                <div className="py-2.5 flex justify-between">
+                  <span className="text-ink-muted">Total / Reserved</span>
+                  <span className="font-mono text-ink tabular-nums">
+                    {selectedPartDetail.part.totalQuantity} / {selectedPartDetail.part.reservedQuantity}
+                  </span>
                 </div>
-                <span className="text-[11px] text-slate-500">
-                  {selectedPartDetail.part.storageLocation?.shelf} / {selectedPartDetail.part.storageLocation?.bin}
-                </span>
+                <div className="py-2.5 flex justify-between">
+                  <span className="text-ink-muted">Retail price</span>
+                  <span className="font-mono font-medium text-ink tabular-nums">
+                    {formatCurrency(selectedPartDetail.part.sellingPrice)}
+                  </span>
+                </div>
+                <div className="py-2.5 flex justify-between">
+                  <span className="text-ink-muted">Purchase cost</span>
+                  <span className="font-mono text-ink-2 tabular-nums">
+                    {formatCurrency(selectedPartDetail.part.purchasePrice)}
+                  </span>
+                </div>
+                <div className="py-2.5 flex justify-between">
+                  <span className="text-ink-muted">Storage coordinates</span>
+                  <span className="font-mono text-ink tabular-nums">
+                    {selectedPartDetail.part.storageLocation?.rack} / {selectedPartDetail.part.storageLocation?.shelf} / {selectedPartDetail.part.storageLocation?.bin}
+                  </span>
+                </div>
+                <div className="py-2.5 flex justify-between">
+                  <span className="text-ink-muted">Minimum threshold</span>
+                  <span className="font-mono text-ink tabular-nums">
+                    {selectedPartDetail.part.minimumStockLevel} {selectedPartDetail.part.unit}
+                  </span>
+                </div>
               </div>
             </div>
 
-            {/* Compatible Vehicles */}
+            {selectedPartDetail.part.description && (
+              <p className="text-[13.5px] text-ink-2 leading-relaxed">
+                {selectedPartDetail.part.description}
+              </p>
+            )}
+
             <div>
-              <h4 className="text-xs font-bold uppercase tracking-wider text-slate-500 mb-2">
-                Compatible Vehicles & Applications
+              <h4 className="font-sans text-[12.5px] font-medium text-ink-muted mb-2.5">
+                Compatible vehicles
               </h4>
               <div className="flex flex-wrap gap-1.5">
                 {selectedPartDetail.part.compatibleVehicles?.map((veh, i) => (
                   <span
                     key={i}
-                    className="px-2.5 py-1 text-xs font-medium bg-blue-50 text-blue-700 rounded-lg border border-blue-100"
+                    className="px-2.5 py-1 text-[12px] bg-paper text-ink-2 border border-rule rounded-badge"
                   >
                     {veh}
                   </span>
@@ -525,51 +638,44 @@ export const PartsCatalogue = ({ initialPartId, onQuickAction }) => {
               </div>
             </div>
 
-            {/* Active Repair Jobs Utilizing this Part */}
             <div>
-              <div className="flex items-center justify-between mb-2">
-                <h4 className="text-xs font-bold uppercase tracking-wider text-slate-500">
-                  Linked Active Repair Jobs ({selectedPartDetail.activeJobs?.length || 0})
-                </h4>
-              </div>
-
+              <h4 className="font-sans text-[12.5px] font-medium text-ink-muted mb-2">
+                Active repair jobs ({selectedPartDetail.activeJobs?.length || 0})
+              </h4>
               {selectedPartDetail.activeJobs?.length === 0 ? (
-                <p className="text-xs text-slate-400 italic">No active repair jobs currently reserving this part.</p>
+                <p className="text-[13px] text-ink-muted">No active repair jobs are reserving this part.</p>
               ) : (
-                <div className="space-y-2">
+                <div className="divide-y divide-rule border-y border-rule">
                   {selectedPartDetail.activeJobs.map((job) => (
-                    <div
-                      key={job._id}
-                      className="p-3 rounded-xl border border-slate-200 bg-slate-50/50 flex items-center justify-between text-xs"
-                    >
+                    <div key={job._id} className="py-2.5 flex items-center justify-between text-[13px]">
                       <div>
-                        <span className="font-bold text-slate-900">{job.jobId}</span>
-                        <span className="text-slate-600 ml-2">Customer: {job.customerName}</span>
+                        <span className="font-mono font-medium text-ink">{job.jobId}</span>
+                        <span className="text-ink-muted ml-2.5">{job.customerName}</span>
                       </div>
-                      <Badge variant="bg-amber-50 text-amber-700 border-amber-200">{job.status}</Badge>
+                      <Badge variant="bg-status-warn-soft text-status-warn border-status-warn-rule" size="sm">
+                        {job.status}
+                      </Badge>
                     </div>
                   ))}
                 </div>
               )}
             </div>
 
-            {/* Recent Movement Log */}
             <div>
-              <h4 className="text-xs font-bold uppercase tracking-wider text-slate-500 mb-2">
-                Recent Stock History (Last 5 movements)
+              <h4 className="font-sans text-[12.5px] font-medium text-ink-muted mb-2">
+                Recent stock movements
               </h4>
-              <div className="space-y-2">
+              <div className="divide-y divide-rule border-y border-rule">
                 {selectedPartDetail.recentMovements?.slice(0, 5).map((mov) => (
-                  <div
-                    key={mov._id}
-                    className="p-2.5 rounded-lg border border-slate-100 text-xs flex items-center justify-between"
-                  >
+                  <div key={mov._id} className="py-2.5 flex items-center justify-between text-[12.5px]">
                     <div>
-                      <span className="font-semibold text-slate-800">{mov.type}</span>
-                      <span className="text-slate-500 ml-2">({formatDate(mov.createdAt)})</span>
-                      <div className="text-[11px] text-slate-400 mt-0.5">{mov.reason || 'Movement'}</div>
+                      <span className="font-medium text-ink">{mov.type.toLowerCase().replace('_', ' ')}</span>
+                      <span className="text-ink-muted ml-2 font-mono">{formatDate(mov.createdAt)}</span>
+                      <div className="text-[12px] text-ink-muted mt-0.5">{mov.reason || 'Movement'}</div>
                     </div>
-                    <span className="font-mono font-bold text-slate-700">{mov.quantity} units</span>
+                    <span className="text-[12.5px] font-medium text-ink tabular-nums">
+                      <span className="font-mono">{mov.quantity}</span> units
+                    </span>
                   </div>
                 ))}
               </div>
@@ -582,49 +688,43 @@ export const PartsCatalogue = ({ initialPartId, onQuickAction }) => {
       <Modal
         isOpen={partModalOpen}
         onClose={() => setPartModalOpen(false)}
-        title={editingPart ? 'Edit Spare Part' : 'Add New Spare Part'}
-        subtitle="Manage SKU, pricing, supplier & storage location details"
+        title={editingPart ? 'Edit spare part' : 'Add new spare part'}
+        subtitle="Configure SKU, supplier, pricing and bin location."
         maxWidth="max-w-2xl"
       >
         <form onSubmit={handleFormSubmit} className="space-y-4">
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
             <div>
-              <label className="block text-xs font-semibold text-slate-700 uppercase mb-1">
-                SKU / Part Number *
-              </label>
+              <label className="wp-label">SKU / part number</label>
               <input
                 type="text"
                 required
                 disabled={!!editingPart}
                 value={formData.sku}
                 onChange={(e) => setFormData({ ...formData, sku: e.target.value.toUpperCase() })}
-                placeholder="e.g. PRT-BRK-009"
-                className="w-full px-3 py-2 text-sm bg-slate-50 border border-slate-200 rounded-xl focus:bg-white focus:outline-none focus:ring-2 focus:ring-slate-900 disabled:opacity-60"
+                placeholder="PRT-BRK-009"
+                className="wp-input font-mono"
               />
             </div>
 
             <div>
-              <label className="block text-xs font-semibold text-slate-700 uppercase mb-1">
-                Part Name *
-              </label>
+              <label className="wp-label">Part name</label>
               <input
                 type="text"
                 required
                 value={formData.name}
                 onChange={(e) => setFormData({ ...formData, name: e.target.value })}
-                placeholder="e.g. Front Brake Pad Set"
-                className="w-full px-3 py-2 text-sm bg-slate-50 border border-slate-200 rounded-xl focus:bg-white focus:outline-none focus:ring-2 focus:ring-slate-900"
+                placeholder="Front brake pad set"
+                className="wp-input"
               />
             </div>
 
             <div>
-              <label className="block text-xs font-semibold text-slate-700 uppercase mb-1">
-                Category *
-              </label>
+              <label className="wp-label">Category</label>
               <select
                 value={formData.category}
                 onChange={(e) => setFormData({ ...formData, category: e.target.value })}
-                className="w-full px-3 py-2 text-sm bg-slate-50 border border-slate-200 rounded-xl focus:bg-white focus:outline-none focus:ring-2 focus:ring-slate-900"
+                className="wp-input"
               >
                 {[
                   'Brakes',
@@ -646,30 +746,26 @@ export const PartsCatalogue = ({ initialPartId, onQuickAction }) => {
             </div>
 
             <div>
-              <label className="block text-xs font-semibold text-slate-700 uppercase mb-1">
-                Manufacturer / Brand *
-              </label>
+              <label className="wp-label">Manufacturer / brand</label>
               <input
                 type="text"
                 required
                 value={formData.brand}
                 onChange={(e) => setFormData({ ...formData, brand: e.target.value })}
-                placeholder="e.g. Bosch, Brembo, Lumax"
-                className="w-full px-3 py-2 text-sm bg-slate-50 border border-slate-200 rounded-xl focus:bg-white focus:outline-none focus:ring-2 focus:ring-slate-900"
+                placeholder="Bosch, Brembo, Lumax"
+                className="wp-input"
               />
             </div>
 
             <div>
-              <label className="block text-xs font-semibold text-slate-700 uppercase mb-1">
-                Supplier *
-              </label>
+              <label className="wp-label">Supplier</label>
               <select
                 required
                 value={formData.supplier}
                 onChange={(e) => setFormData({ ...formData, supplier: e.target.value })}
-                className="w-full px-3 py-2 text-sm bg-slate-50 border border-slate-200 rounded-xl focus:bg-white focus:outline-none focus:ring-2 focus:ring-slate-900"
+                className="wp-input"
               >
-                <option value="">Select a supplier</option>
+                <option value="">Select supplier</option>
                 {suppliers.map((s) => (
                   <option key={s._id} value={s._id}>
                     {s.name} ({s.supplierId})
@@ -679,154 +775,133 @@ export const PartsCatalogue = ({ initialPartId, onQuickAction }) => {
             </div>
 
             <div>
-              <label className="block text-xs font-semibold text-slate-700 uppercase mb-1">
-                Unit of Measure
-              </label>
+              <label className="wp-label">Unit of measure</label>
               <input
                 type="text"
                 value={formData.unit}
                 onChange={(e) => setFormData({ ...formData, unit: e.target.value })}
-                placeholder="pcs, sets, cans, liters"
-                className="w-full px-3 py-2 text-sm bg-slate-50 border border-slate-200 rounded-xl focus:bg-white focus:outline-none focus:ring-2 focus:ring-slate-900"
+                placeholder="pcs, sets, cans"
+                className="wp-input"
               />
             </div>
 
             <div>
-              <label className="block text-xs font-semibold text-slate-700 uppercase mb-1">
-                Purchase Price (Cost ₹) *
-              </label>
+              <label className="wp-label">Purchase price (INR)</label>
               <input
                 type="number"
                 required
                 min="0"
                 value={formData.purchasePrice}
                 onChange={(e) => setFormData({ ...formData, purchasePrice: e.target.value })}
-                placeholder="1200"
-                className="w-full px-3 py-2 text-sm bg-slate-50 border border-slate-200 rounded-xl focus:bg-white focus:outline-none focus:ring-2 focus:ring-slate-900"
+                className="wp-input font-mono"
               />
             </div>
 
             <div>
-              <label className="block text-xs font-semibold text-slate-700 uppercase mb-1">
-                Selling Price (Retail ₹) *
-              </label>
+              <label className="wp-label">Selling price (INR)</label>
               <input
                 type="number"
                 required
                 min="0"
                 value={formData.sellingPrice}
                 onChange={(e) => setFormData({ ...formData, sellingPrice: e.target.value })}
-                placeholder="1800"
-                className="w-full px-3 py-2 text-sm bg-slate-50 border border-slate-200 rounded-xl focus:bg-white focus:outline-none focus:ring-2 focus:ring-slate-900"
+                className="wp-input font-mono"
               />
             </div>
 
             {!editingPart && (
               <div>
-                <label className="block text-xs font-semibold text-slate-700 uppercase mb-1">
-                  Initial Stock Quantity
-                </label>
+                <label className="wp-label">Opening quantity</label>
                 <input
                   type="number"
                   min="0"
                   value={formData.totalQuantity}
                   onChange={(e) => setFormData({ ...formData, totalQuantity: e.target.value })}
-                  className="w-full px-3 py-2 text-sm bg-slate-50 border border-slate-200 rounded-xl focus:bg-white focus:outline-none focus:ring-2 focus:ring-slate-900"
+                  className="wp-input font-mono"
                 />
               </div>
             )}
 
             <div>
-              <label className="block text-xs font-semibold text-slate-700 uppercase mb-1">
-                Minimum Stock Level (Alert Threshold) *
-              </label>
+              <label className="wp-label">Minimum stock level</label>
               <input
                 type="number"
                 required
                 min="0"
                 value={formData.minimumStockLevel}
                 onChange={(e) => setFormData({ ...formData, minimumStockLevel: e.target.value })}
-                className="w-full px-3 py-2 text-sm bg-slate-50 border border-slate-200 rounded-xl focus:bg-white focus:outline-none focus:ring-2 focus:ring-slate-900"
+                className="wp-input font-mono"
               />
             </div>
           </div>
 
-          {/* Storage Location */}
-          <div className="pt-2">
-            <label className="block text-xs font-semibold text-slate-700 uppercase mb-2">
-              Storage Bin Location
-            </label>
+          <div>
+            <label className="wp-label">Storage bin location</label>
             <div className="grid grid-cols-3 gap-3">
               <input
                 type="text"
                 placeholder="Rack A"
                 value={formData.storageRack}
                 onChange={(e) => setFormData({ ...formData, storageRack: e.target.value })}
-                className="px-3 py-2 text-sm bg-slate-50 border border-slate-200 rounded-xl focus:bg-white focus:outline-none focus:ring-2 focus:ring-slate-900"
+                className="wp-input font-mono"
               />
               <input
                 type="text"
                 placeholder="Shelf 1"
                 value={formData.storageShelf}
                 onChange={(e) => setFormData({ ...formData, storageShelf: e.target.value })}
-                className="px-3 py-2 text-sm bg-slate-50 border border-slate-200 rounded-xl focus:bg-white focus:outline-none focus:ring-2 focus:ring-slate-900"
+                className="wp-input font-mono"
               />
               <input
                 type="text"
                 placeholder="Bin 04"
                 value={formData.storageBin}
                 onChange={(e) => setFormData({ ...formData, storageBin: e.target.value })}
-                className="px-3 py-2 text-sm bg-slate-50 border border-slate-200 rounded-xl focus:bg-white focus:outline-none focus:ring-2 focus:ring-slate-900"
+                className="wp-input font-mono"
               />
             </div>
           </div>
 
-          {/* Compatible Vehicles comma separated */}
           <div>
-            <label className="block text-xs font-semibold text-slate-700 uppercase mb-1">
-              Compatible Vehicles (comma separated)
-            </label>
+            <label className="wp-label">Compatible vehicles (comma separated)</label>
             <input
               type="text"
               value={formData.compatibleVehicles}
               onChange={(e) => setFormData({ ...formData, compatibleVehicles: e.target.value })}
-              placeholder="e.g. Maruti Swift (2018-2023), Hyundai Creta, Kia Seltos"
-              className="w-full px-3 py-2 text-sm bg-slate-50 border border-slate-200 rounded-xl focus:bg-white focus:outline-none focus:ring-2 focus:ring-slate-900"
+              placeholder="Maruti Swift, Hyundai Creta, Kia Seltos"
+              className="wp-input"
             />
           </div>
 
           <div>
-            <label className="block text-xs font-semibold text-slate-700 uppercase mb-1">
-              Description / Notes
-            </label>
+            <label className="wp-label">Description and notes</label>
             <textarea
               rows="2"
               value={formData.description}
               onChange={(e) => setFormData({ ...formData, description: e.target.value })}
-              placeholder="Specification notes, OEM cross references..."
-              className="w-full px-3 py-2 text-sm bg-slate-50 border border-slate-200 rounded-xl focus:bg-white focus:outline-none focus:ring-2 focus:ring-slate-900"
+              placeholder="Specification notes, OEM references..."
+              className="wp-textarea"
             />
           </div>
 
-          <div className="flex justify-end gap-3 pt-4 border-t border-slate-100">
+          <div className="flex justify-end gap-2.5 pt-4 border-t border-rule">
             <Button variant="secondary" onClick={() => setPartModalOpen(false)}>
               Cancel
             </Button>
             <Button type="submit" variant="primary" loading={submitting}>
-              {editingPart ? 'Save Changes' : 'Create Spare Part'}
+              {editingPart ? 'Save changes' : 'Create part'}
             </Button>
           </div>
         </form>
       </Modal>
 
-      {/* Delete Confirmation Dialog */}
       <ConfirmDialog
         isOpen={deleteDialogOpen}
         onClose={() => setDeleteDialogOpen(false)}
         onConfirm={handleDeleteConfirm}
-        title="Delete Spare Part"
-        message={`Are you sure you want to delete ${partToDelete?.name} (${partToDelete?.sku})? This action cannot be undone.`}
-        confirmText="Delete Part"
+        title="Delete spare part"
+        message={`Delete ${partToDelete?.name} (${partToDelete?.sku})? This action cannot be undone.`}
+        confirmText="Delete part"
         loading={submitting}
       />
     </div>

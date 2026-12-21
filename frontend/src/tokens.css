@@ -1,0 +1,91 @@
+:root {
+  /* Palette: Gallery platinum paper, alabaster surface, obsidian navy ink, Leica crimson signal */
+  --color-paper: oklch(97.4% 0.004 252);
+  --color-paper-2: oklch(99.7% 0.001 252);
+  --color-paper-3: oklch(94.4% 0.006 252);
+  --color-paper-4: oklch(91.2% 0.008 252);
+
+  --color-ink: oklch(17.5% 0.022 258);
+  --color-ink-2: oklch(31% 0.02 258);
+  --color-muted: oklch(47% 0.015 258);
+  --color-subtle: oklch(59% 0.011 258);
+
+  --color-rule: oklch(88% 0.007 252);
+  --color-rule-2: oklch(78% 0.01 252);
+  --color-rule-strong: oklch(22% 0.024 258);
+
+  /* Signal accent: Precision Motorsport Crimson (Leica / Brake Caliper Red) */
+  --color-accent: oklch(46% 0.175 18);
+  --color-accent-deep: oklch(39% 0.155 18);
+  --color-accent-soft: oklch(95.4% 0.024 18);
+  --color-accent-rule: oklch(82% 0.068 18);
+  --color-accent-ink: oklch(99% 0.004 252);
+  --color-focus: oklch(46% 0.175 18);
+
+  /* Semantic instrument tones (muted, crisp contrast, never neon) */
+  --color-ok: oklch(39% 0.105 156);
+  --color-ok-soft: oklch(95% 0.022 156);
+  --color-ok-rule: oklch(81% 0.055 156);
+
+  --color-warn: oklch(46% 0.125 68);
+  --color-warn-soft: oklch(95.8% 0.028 74);
+  --color-warn-rule: oklch(84% 0.072 72);
+
+  --color-bad: oklch(45% 0.165 20);
+  --color-bad-soft: oklch(95.4% 0.024 20);
+  --color-bad-rule: oklch(82% 0.065 20);
+
+  --color-info: oklch(41% 0.12 252);
+  --color-info-soft: oklch(95.2% 0.02 252);
+  --color-info-rule: oklch(82% 0.05 252);
+
+  /* Chart series tokens */
+  --chart-1: #161d2b;
+  --chart-2: #a82a2a;
+  --chart-3: #2a5482;
+  --chart-4: #246348;
+  --chart-5: #94621f;
+  --chart-6: #566070;
+  --chart-7: #5d7ea1;
+  --chart-8: #8b5b5f;
+
+  /* Dark surface tokens */
+  --color-obsidian: oklch(14.5% 0.02 258);
+  --color-obsidian-2: oklch(20% 0.02 258);
+  --color-obsidian-ink: oklch(97% 0.004 252);
+  --color-obsidian-muted: oklch(73% 0.009 252);
+  --color-obsidian-rule: oklch(28% 0.018 258);
+
+  /* Typography */
+  --font-display: "Newsreader", Georgia, serif;
+  --font-body: "Host Grotesk", system-ui, -apple-system, sans-serif;
+  --font-mono: "IBM Plex Mono", ui-monospace, SFMono-Regular, monospace;
+
+  /* App Scale */
+  --text-xs: 0.75rem;
+  --text-sm: 0.84375rem;
+  --text-base: 0.9375rem;
+  --text-md: 1rem;
+  --text-lg: 1.1875rem;
+  --text-xl: 1.5rem;
+  --text-2xl: 2rem;
+  --text-3xl: 2.625rem;
+  --text-4xl: 3.375rem;
+
+  /* Radii */
+  --radius-control: 6px;
+  --radius-card: 10px;
+  --radius-sheet: 12px;
+  --radius-badge: 4px;
+
+  /* Elevation */
+  --shadow-xs: 0 1px 2px oklch(17.5% 0.022 258 / 0.04);
+  --shadow-sheet: 0 12px 36px -12px oklch(17.5% 0.022 258 / 0.14), 0 0 0 1px oklch(88% 0.007 252);
+
+  /* Motion */
+  --ease-out: cubic-bezier(0.22, 1, 0.36, 1);
+  --ease-in: cubic-bezier(0.4, 0, 1, 1);
+  --dur-micro: 120ms;
+  --dur-short: 200ms;
+  --dur-long: 340ms;
+}

@@ -30,38 +30,41 @@ export const Modal = ({
 
   return (
     <div className="fixed inset-0 z-50 overflow-y-auto">
-      {/* Backdrop */}
       <div
-        className="fixed inset-0 bg-slate-900/50 backdrop-blur-xs transition-opacity animate-fade-in"
+        className="fixed inset-0 bg-obsidian/55 backdrop-blur-[2px] transition-opacity duration-[200ms]"
         onClick={onClose}
       />
 
-      {/* Modal dialog positioning */}
-      <div className="flex min-h-full items-center justify-center p-4 text-center sm:p-0">
+      <div className="flex min-h-full items-center justify-center p-4 sm:p-6">
         <div
-          className={`relative transform overflow-hidden rounded-2xl bg-white text-left shadow-2xl transition-all sm:my-8 w-full ${maxWidth} border border-slate-200/80`}
+          className={`relative w-full ${maxWidth} rounded-sheet bg-paper-2 text-left shadow-sheet border border-rule animate-sheet-in overflow-hidden`}
           onClick={(e) => e.stopPropagation()}
         >
-          {/* Header */}
           {(title || showClose) && (
-            <div className="flex items-center justify-between border-b border-slate-100 px-6 py-4">
-              <div>
-                {title && <h3 className="text-lg font-semibold text-slate-900">{title}</h3>}
-                {subtitle && <p className="text-xs text-slate-500 mt-0.5">{subtitle}</p>}
+            <div className="flex items-start justify-between gap-4 border-b border-rule px-6 py-5 bg-paper">
+              <div className="min-w-0">
+                {title && (
+                  <h3 className="font-display text-[1.45rem] font-medium tracking-[-0.02em] leading-tight text-ink">
+                    {title}
+                  </h3>
+                )}
+                {subtitle && (
+                  <p className="text-[13px] text-ink-muted mt-1 leading-snug">{subtitle}</p>
+                )}
               </div>
               {showClose && (
                 <button
                   type="button"
                   onClick={onClose}
-                  className="rounded-lg p-1.5 text-slate-400 hover:bg-slate-100 hover:text-slate-600 transition-colors"
+                  aria-label="Close dialog"
+                  className="rounded-control p-1.5 text-ink-muted hover:bg-paper-3 hover:text-ink transition-colors duration-[120ms] shrink-0"
                 >
-                  <X className="w-5 h-5" />
+                  <X className="w-4 h-4" strokeWidth={1.75} />
                 </button>
               )}
             </div>
           )}
 
-          {/* Content */}
           <div className="px-6 py-5 max-h-[78vh] overflow-y-auto">{children}</div>
         </div>
       </div>

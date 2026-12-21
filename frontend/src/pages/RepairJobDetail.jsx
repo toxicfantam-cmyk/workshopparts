@@ -1,21 +1,13 @@
 import React, { useState, useEffect } from 'react';
 import {
   ArrowLeft,
-  Wrench,
   AlertTriangle,
-  CheckCircle,
-  Clock,
-  User,
-  Car,
   ShoppingCart,
   RotateCcw,
   Check,
   Ban,
-  Package,
-  Calendar,
   Phone,
   Mail,
-  MapPin,
   RefreshCw,
 } from 'lucide-react';
 import { repairJobsAPI } from '../services/api';
@@ -25,17 +17,21 @@ import { Button } from '../components/common/Button';
 import { Badge } from '../components/common/Badge';
 import { ConfirmDialog } from '../components/common/ConfirmDialog';
 import { LoadingSkeleton } from '../components/common/LoadingSkeleton';
-import { formatCurrency, formatDate, formatDateTime, getJobStatusConfig, getPriorityBadgeConfig } from '../utils/formatters';
+import {
+  formatCurrency,
+  formatDate,
+  getJobStatusConfig,
+  getPriorityBadgeConfig,
+} from '../utils/formatters';
 
 export const RepairJobDetail = ({ jobId, onBack, onGeneratePO }) => {
-  const { user, isManager, isTechnician } = useAuth();
+  const { isManager } = useAuth();
   const { showToast } = useNotification();
 
   const [jobData, setJobData] = useState(null);
   const [loading, setLoading] = useState(true);
   const [actionLoading, setActionLoading] = useState(false);
 
-  // Confirmation dialogs
   const [cancelDialogOpen, setCancelDialogOpen] = useState(false);
   const [completeDialogOpen, setCompleteDialogOpen] = useState(false);
 
@@ -46,7 +42,7 @@ export const RepairJobDetail = ({ jobId, onBack, onGeneratePO }) => {
       if (res.data.success) {
         setJobData(res.data);
       }
-    } catch (err) {
+    } catch {
       showToast('Failed to load repair job details', 'error');
     } finally {
       setLoading(false);
@@ -54,20 +50,17 @@ export const RepairJobDetail = ({ jobId, onBack, onGeneratePO }) => {
   };
 
   useEffect(() => {
-    if (jobId) {
-      fetchJobDetail();
-    }
+    if (jobId) fetchJobDetail();
   }, [jobId]);
 
   if (loading || !jobData) {
     return <LoadingSkeleton rows={6} cols={3} />;
   }
 
-  const { job, stockAnalysis, hasShortage } = jobData;
+  const { job, stockAnalysis } = jobData;
   const statusCfg = getJobStatusConfig(job.status);
   const priorityCfg = getPriorityBadgeConfig(job.priority);
 
-  // Handle Recheck and Reserve
   const handleRecheckAndReserve = async () => {
     setActionLoading(true);
     try {
@@ -83,7 +76,6 @@ export const RepairJobDetail = ({ jobId, onBack, onGeneratePO }) => {
     }
   };
 
-  // Handle Status Update
   const handleStatusChange = async (newStatus) => {
     setActionLoading(true);
     try {
@@ -99,13 +91,12 @@ export const RepairJobDetail = ({ jobId, onBack, onGeneratePO }) => {
     }
   };
 
-  // Handle Cancel Job
   const handleCancelJob = async () => {
     setActionLoading(true);
     try {
       const res = await repairJobsAPI.cancelJob(job._id);
       if (res.data.success) {
-        showToast('Job cancelled and reserved parts released to inventory', 'info');
+        showToast('Job cancelled and reserved parts released back to stock', 'info');
         setCancelDialogOpen(false);
         fetchJobDetail();
       }
@@ -116,13 +107,12 @@ export const RepairJobDetail = ({ jobId, onBack, onGeneratePO }) => {
     }
   };
 
-  // Handle Complete Job
   const handleCompleteJob = async () => {
     setActionLoading(true);
     try {
       const res = await repairJobsAPI.updateJob(job._id, { status: 'Completed' });
       if (res.data.success) {
-        showToast('Job completed! Parts issued and consumed permanently from inventory.', 'success');
+        showToast('Job completed and parts issued from inventory', 'success');
         setCompleteDialogOpen(false);
         fetchJobDetail();
       }
@@ -134,42 +124,34 @@ export const RepairJobDetail = ({ jobId, onBack, onGeneratePO }) => {
   };
 
   return (
-    <div className="space-y-6">
-      {/* Top Navigation & Status Bar */}
-      <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4 bg-white p-5 rounded-2xl border border-slate-200/80 shadow-2xs">
-        <div className="flex items-center gap-3">
-          <Button variant="secondary" size="sm" onClick={onBack} icon={ArrowLeft}>
-            Back to Jobs
-          </Button>
-          <div>
-            <div className="flex items-center gap-2">
-              <h2 className="text-xl font-bold tracking-tight text-slate-900 font-mono">{job.jobId}</h2>
-              <Badge variant={statusCfg.color}>{statusCfg.label}</Badge>
-              <span className={`px-2 py-0.5 rounded text-[10px] font-bold border ${priorityCfg.color}`}>
-                {job.priority} Priority
-              </span>
-            </div>
-            <p className="text-xs text-slate-500 mt-0.5">
-              Created on {formatDate(job.createdAt)} • Expected delivery:{' '}
-              {formatDate(job.expectedCompletionDate)}
-            </p>
+    <div className="space-y-6 animate-sheet-in">
+      {/* Top Job Header */}
+      <div className="flex flex-col lg:flex-row lg:items-end justify-between gap-4 pb-5 border-b border-rule">
+        <div className="space-y-3">
+          <button type="button" onClick={onBack} className="wp-link">
+            <ArrowLeft className="w-3.5 h-3.5" strokeWidth={1.75} />
+            <span>Back to repair jobs</span>
+          </button>
+
+          <div className="flex flex-wrap items-baseline gap-3">
+            <h2 className="font-mono text-[1.75rem] font-medium tracking-[-0.02em] leading-none text-ink">
+              {job.jobId}
+            </h2>
+            <Badge variant={statusCfg.color}>{statusCfg.label}</Badge>
+            <Badge variant={priorityCfg.color} size="sm">
+              {priorityCfg.label} priority
+            </Badge>
           </div>
+          <p className="text-[13px] text-ink-muted">
+            Opened {formatDate(job.createdAt)}, expected delivery {formatDate(job.expectedCompletionDate)}
+          </p>
         </div>
 
-        {/* Action Buttons */}
         <div className="flex flex-wrap items-center gap-2">
-          {/* Refresh button */}
-          <Button
-            variant="secondary"
-            size="sm"
-            onClick={fetchJobDetail}
-            icon={RefreshCw}
-            disabled={actionLoading}
-          >
+          <Button variant="secondary" size="sm" onClick={fetchJobDetail} icon={RefreshCw} disabled={actionLoading}>
             Refresh
           </Button>
 
-          {/* Re-check inventory reservations */}
           {isManager && job.status !== 'Completed' && job.status !== 'Cancelled' && (
             <Button
               variant="outline"
@@ -178,256 +160,207 @@ export const RepairJobDetail = ({ jobId, onBack, onGeneratePO }) => {
               loading={actionLoading}
               icon={RotateCcw}
             >
-              Check & Reserve Stock
+              Check &amp; reserve
             </Button>
           )}
 
-          {/* Technician / Manager status transitions */}
           {job.status === 'New' && (
-            <Button
-              variant="blue"
-              size="sm"
-              onClick={() => handleStatusChange('Inspection')}
-              loading={actionLoading}
-            >
-              Start Inspection
+            <Button variant="accent" size="sm" onClick={() => handleStatusChange('Inspection')} loading={actionLoading}>
+              Start inspection
             </Button>
           )}
-
           {job.status === 'Inspection' && (
-            <Button
-              variant="blue"
-              size="sm"
-              onClick={() => handleStatusChange('In Progress')}
-              loading={actionLoading}
-            >
-              Mark In Progress
+            <Button variant="accent" size="sm" onClick={() => handleStatusChange('In Progress')} loading={actionLoading}>
+              Mark in progress
             </Button>
           )}
-
           {job.status === 'In Progress' && (
             <Button
-              variant="blue"
+              variant="accent"
               size="sm"
               onClick={() => handleStatusChange('Ready for Delivery')}
               loading={actionLoading}
             >
-              Ready for Delivery
+              Ready for delivery
             </Button>
           )}
-
           {job.status === 'Ready for Delivery' && (
-            <Button
-              variant="success"
-              size="sm"
-              onClick={() => setCompleteDialogOpen(true)}
-              loading={actionLoading}
-              icon={Check}
-            >
-              Complete & Issue Parts
+            <Button variant="success" size="sm" onClick={() => setCompleteDialogOpen(true)} loading={actionLoading} icon={Check}>
+              Complete &amp; issue
             </Button>
           )}
 
-          {/* Cancel button */}
           {isManager && job.status !== 'Completed' && job.status !== 'Cancelled' && (
-            <Button
-              variant="danger"
-              size="sm"
-              onClick={() => setCancelDialogOpen(true)}
-              loading={actionLoading}
-              icon={Ban}
-            >
-              Cancel Job
+            <Button variant="danger" size="sm" onClick={() => setCancelDialogOpen(true)} loading={actionLoading} icon={Ban}>
+              Cancel
             </Button>
           )}
         </div>
       </div>
 
-      {/* Shortage Warning Banner (If Waiting for Parts) */}
+      {/* Shortage Banner */}
       {job.status === 'Waiting for Parts' && (
-        <div className="p-4 rounded-2xl bg-rose-50 border border-rose-200 text-rose-900 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4">
+        <div className="p-5 rounded-card bg-status-bad-soft border border-status-bad-rule flex flex-col sm:flex-row sm:items-center justify-between gap-4">
           <div className="flex items-start gap-3">
-            <div className="p-2 bg-rose-100 rounded-xl text-rose-700 shrink-0">
-              <AlertTriangle className="w-5 h-5" />
-            </div>
+            <AlertTriangle className="w-5 h-5 text-status-bad shrink-0 mt-0.5" strokeWidth={1.75} />
             <div>
-              <h4 className="text-sm font-bold">This job is delayed because required spare parts are unavailable</h4>
-              <p className="text-xs text-rose-700 mt-0.5">
-                Review the shortages below. You can generate a purchase order directly to replenish the exact missing quantities.
+              <h3 className="font-display text-[1.15rem] font-medium text-status-bad">
+                Job held waiting for unavailable parts
+              </h3>
+              <p className="text-[13px] text-ink-2 mt-0.5">
+                Review the exact shortage quantities below and generate a purchase request directly.
               </p>
             </div>
           </div>
 
           {isManager && (
             <Button
-              variant="danger"
-              size="sm"
+              variant="accent"
+              size="md"
               onClick={() => onGeneratePO(job, stockAnalysis.filter((s) => s.shortage > 0))}
               icon={ShoppingCart}
-              className="shrink-0 shadow-sm"
+              className="shrink-0"
             >
-              Generate Purchase Request
+              Generate purchase request
             </Button>
           )}
         </div>
       )}
 
-      {/* Grid: Job Details & Parts Analysis */}
-      <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
-        {/* Left Column (Customer & Vehicle Info) */}
-        <div className="space-y-6">
-          {/* Customer Card */}
-          <div className="bg-white p-5 rounded-2xl border border-slate-200/80 shadow-2xs space-y-3">
-            <h3 className="text-xs font-bold uppercase tracking-wider text-slate-400">Customer Information</h3>
-            <div>
-              <div className="text-base font-bold text-slate-900">{job.customerName}</div>
-              <div className="flex items-center gap-2 text-xs text-slate-600 mt-1">
-                <Phone className="w-3.5 h-3.5 text-slate-400" />
+      {/* Content Split */}
+      <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
+        <div className="lg:col-span-4 wp-panel divide-y divide-rule">
+          <div className="p-5">
+            <h3 className="font-sans text-[12.5px] font-medium text-ink-muted mb-2.5">Customer</h3>
+            <div className="font-display text-[1.35rem] font-medium text-ink leading-snug">
+              {job.customerName}
+            </div>
+            <div className="mt-2.5 space-y-1.5 text-[13px] text-ink-2">
+              <div className="flex items-center gap-2 font-mono">
+                <Phone className="w-3.5 h-3.5 text-ink-subtle" strokeWidth={1.6} />
                 <span>{job.customerPhone}</span>
               </div>
               {job.customerEmail && (
-                <div className="flex items-center gap-2 text-xs text-slate-600 mt-1">
-                  <Mail className="w-3.5 h-3.5 text-slate-400" />
+                <div className="flex items-center gap-2">
+                  <Mail className="w-3.5 h-3.5 text-ink-subtle" strokeWidth={1.6} />
                   <span>{job.customerEmail}</span>
                 </div>
               )}
             </div>
           </div>
 
-          {/* Vehicle Card */}
-          <div className="bg-white p-5 rounded-2xl border border-slate-200/80 shadow-2xs space-y-3">
-            <h3 className="text-xs font-bold uppercase tracking-wider text-slate-400">Vehicle / Equipment</h3>
-            <div>
-              <div className="text-base font-bold text-slate-900 flex items-center gap-2">
-                <Car className="w-4 h-4 text-blue-600" />
-                <span>
-                  {job.vehicleDetails?.make} {job.vehicleDetails?.model}
-                </span>
-              </div>
-              <div className="mt-2 inline-block font-mono font-bold text-xs bg-slate-100 text-blue-700 px-2.5 py-1 rounded-lg border border-slate-200">
-                {job.registrationNumber}
-              </div>
-              <div className="text-xs text-slate-500 mt-2">
-                Model Year: <span className="font-semibold text-slate-700">{job.vehicleDetails?.year}</span>
-              </div>
+          <div className="p-5">
+            <h3 className="font-sans text-[12.5px] font-medium text-ink-muted mb-2.5">Vehicle</h3>
+            <div className="font-display text-[1.25rem] font-medium text-ink leading-snug">
+              {job.vehicleDetails?.make} {job.vehicleDetails?.model}
+            </div>
+            <div className="mt-2 flex items-center gap-3 text-[13px] text-ink-muted">
+              <span className="font-mono font-medium text-accent">{job.registrationNumber}</span>
+              <span>Year {job.vehicleDetails?.year}</span>
             </div>
           </div>
 
-          {/* Technician & Financials Card */}
-          <div className="bg-white p-5 rounded-2xl border border-slate-200/80 shadow-2xs space-y-3">
-            <h3 className="text-xs font-bold uppercase tracking-wider text-slate-400">Assignment & Estimates</h3>
-            <div className="space-y-2 text-xs">
-              <div className="flex items-center justify-between py-1 border-b border-slate-100">
-                <span className="text-slate-500">Technician:</span>
-                <span className="font-semibold text-slate-800">{job.technicianName || 'Unassigned'}</span>
-              </div>
-              <div className="flex items-center justify-between py-1 border-b border-slate-100">
-                <span className="text-slate-500">Parts Subtotal:</span>
-                <span className="font-semibold text-slate-800">{formatCurrency(job.totalPartsCost)}</span>
-              </div>
-              <div className="flex items-center justify-between py-1 border-b border-slate-100">
-                <span className="text-slate-500">Labor Estimate:</span>
-                <span className="font-semibold text-slate-800">{formatCurrency(job.estimatedLaborCost)}</span>
-              </div>
-              <div className="flex items-center justify-between py-1 pt-2 font-bold text-sm text-slate-900">
-                <span>Total Estimate:</span>
-                <span className="text-blue-600 font-bold">{formatCurrency(job.totalEstimatedCost)}</span>
-              </div>
+          <div className="p-5 space-y-2.5 text-[13px]">
+            <h3 className="font-sans text-[12.5px] font-medium text-ink-muted mb-1">Estimate &amp; bay assignment</h3>
+            <div className="flex justify-between py-1">
+              <span className="text-ink-muted">Technician</span>
+              <span className="font-medium text-ink">{job.technicianName || 'Unassigned'}</span>
+            </div>
+            <div className="flex justify-between py-1">
+              <span className="text-ink-muted">Parts subtotal</span>
+              <span className="font-mono text-ink tabular-nums">{formatCurrency(job.totalPartsCost)}</span>
+            </div>
+            <div className="flex justify-between py-1">
+              <span className="text-ink-muted">Labor estimate</span>
+              <span className="font-mono text-ink tabular-nums">{formatCurrency(job.estimatedLaborCost)}</span>
+            </div>
+            <div className="flex justify-between items-baseline pt-3 border-t border-rule">
+              <span className="font-medium text-ink">Total estimate</span>
+              <span className="font-display text-[1.45rem] font-medium text-ink tabular-nums">
+                {formatCurrency(job.totalEstimatedCost)}
+              </span>
             </div>
           </div>
         </div>
 
-        {/* Right Column (2 cols): Required Parts & Shortages Table */}
-        <div className="lg:col-span-2 space-y-6">
-          <div className="bg-white p-6 rounded-2xl border border-slate-200/80 shadow-2xs space-y-4">
-            <div className="flex items-center justify-between">
+        <div className="lg:col-span-8 space-y-6 min-w-0">
+          <div className="wp-panel overflow-hidden">
+            <div className="flex items-start justify-between gap-4 px-6 py-5 border-b border-rule">
               <div>
-                <h3 className="text-base font-bold text-slate-900">Required Spare Parts & Availability</h3>
-                <p className="text-xs text-slate-500">
-                  Exact stock check for each component needed for this repair ticket
+                <h3 className="font-display text-[1.3rem] font-medium tracking-[-0.015em] text-ink">
+                  Required parts &amp; shortage analysis
+                </h3>
+                <p className="text-[12.5px] text-ink-muted mt-0.5">
+                  Real-time comparison of required quantity, reserved units and shelf stock.
                 </p>
               </div>
-
               {isManager && (
-                <Button
-                  variant="outline"
-                  size="sm"
-                  onClick={handleRecheckAndReserve}
-                  icon={RotateCcw}
-                >
+                <Button variant="secondary" size="sm" onClick={handleRecheckAndReserve} icon={RotateCcw}>
                   Re-evaluate
                 </Button>
               )}
             </div>
 
-            {/* Parts Shortage Analysis Table */}
-            <div className="overflow-x-auto border border-slate-200/80 rounded-xl">
-              <table className="w-full text-left text-xs">
-                <thead className="bg-slate-50 text-slate-500 uppercase tracking-wider font-semibold border-b border-slate-200/80">
+            <div className="overflow-x-auto">
+              <table className="w-full text-left border-collapse">
+                <thead className="wp-table-head">
                   <tr>
-                    <th className="py-2.5 px-3">Part Name & SKU</th>
-                    <th className="py-2.5 px-3 text-center">Required</th>
-                    <th className="py-2.5 px-3 text-center">Reserved</th>
-                    <th className="py-2.5 px-3 text-center">Available in Stock</th>
-                    <th className="py-2.5 px-3 text-center">Shortage</th>
-                    <th className="py-2.5 px-3 text-right">Unit Price</th>
+                    <th>Part &amp; SKU</th>
+                    <th className="text-right">Required</th>
+                    <th className="text-right">Reserved</th>
+                    <th className="text-right">In stock</th>
+                    <th className="text-right">Shortage</th>
+                    <th className="text-right">Unit price</th>
                   </tr>
                 </thead>
-                <tbody className="divide-y divide-slate-100">
+                <tbody>
                   {stockAnalysis.map((item) => {
                     const hasMissing = item.shortage > 0;
                     return (
                       <tr
                         key={item.partId}
-                        className={hasMissing ? 'bg-rose-50/40' : 'hover:bg-slate-50/50'}
+                        className={`wp-table-row ${hasMissing ? 'bg-status-bad-soft/45' : ''}`}
                       >
-                        {/* Part Info */}
-                        <td className="py-3 px-3">
-                          <div className="font-semibold text-slate-900">{item.partName}</div>
-                          <div className="font-mono text-[11px] text-blue-600">{item.sku}</div>
+                        <td className="py-3.5 px-4">
+                          <div className="text-[13.5px] font-medium text-ink">{item.partName}</div>
+                          <div className="font-mono text-[11.5px] text-accent mt-0.5">{item.sku}</div>
                           {item.storageLocation && (
-                            <div className="text-[10px] text-slate-400 mt-0.5">
-                              Bin: {item.storageLocation.rack} • {item.storageLocation.bin}
+                            <div className="font-mono text-[11px] text-ink-muted mt-0.5">
+                              {item.storageLocation.rack} / {item.storageLocation.bin}
                             </div>
                           )}
                         </td>
-
-                        {/* Quantity Required */}
-                        <td className="py-3 px-3 text-center font-bold text-slate-900 font-mono">
+                        <td className="py-3.5 px-4 text-right font-mono text-[13.5px] font-medium text-ink tabular-nums">
                           {item.quantityRequired}
                         </td>
-
-                        {/* Quantity Reserved */}
-                        <td className="py-3 px-3 text-center">
-                          <span
-                            className={`font-mono font-semibold px-2 py-0.5 rounded-full ${
+                        <td className="py-3.5 px-4 text-right">
+                          <Badge
+                            variant={
                               item.isFulfilled
-                                ? 'bg-emerald-50 text-emerald-700 border border-emerald-200'
-                                : 'bg-slate-100 text-slate-600'
-                            }`}
+                                ? 'bg-status-ok-soft text-status-ok border-status-ok-rule'
+                                : 'bg-paper-3 text-ink-2 border-rule'
+                            }
+                            className="font-mono tabular-nums"
                           >
                             {item.quantityReserved}
-                          </span>
+                          </Badge>
                         </td>
-
-                        {/* Available in Stock */}
-                        <td className="py-3 px-3 text-center font-mono text-slate-700">
+                        <td className="py-3.5 px-4 text-right font-mono text-[13px] text-ink-2 tabular-nums">
                           {item.availableInStock}
                         </td>
-
-                        {/* Shortage */}
-                        <td className="py-3 px-3 text-center">
+                        <td className="py-3.5 px-4 text-right">
                           {hasMissing ? (
-                            <span className="font-mono font-bold text-rose-600 bg-rose-100/80 px-2 py-0.5 rounded-full border border-rose-200">
-                              -{item.shortage} Missing
-                            </span>
+                            <Badge
+                              variant="bg-status-bad-soft text-status-bad border-status-bad-rule"
+                              className="font-mono tabular-nums"
+                            >
+                              -{item.shortage} missing
+                            </Badge>
                           ) : (
-                            <span className="text-emerald-600 font-medium">None</span>
+                            <span className="text-[12.5px] text-status-ok font-medium">None</span>
                           )}
                         </td>
-
-                        {/* Unit Price */}
-                        <td className="py-3 px-3 text-right font-medium text-slate-900">
+                        <td className="py-3.5 px-4 text-right font-mono text-[13px] text-ink tabular-nums">
                           {formatCurrency(item.unitPrice)}
                         </td>
                       </tr>
@@ -436,36 +369,30 @@ export const RepairJobDetail = ({ jobId, onBack, onGeneratePO }) => {
                 </tbody>
               </table>
             </div>
+          </div>
 
-            {/* Job Description & Notes */}
-            <div className="pt-3 border-t border-slate-100">
-              <h4 className="text-xs font-bold uppercase tracking-wider text-slate-400 mb-1">
-                Description of Work & Customer Notes
-              </h4>
-              <p className="text-xs text-slate-700 bg-slate-50 p-3 rounded-xl border border-slate-200 leading-relaxed">
-                {job.description}
-              </p>
-              {job.notes && (
-                <p className="text-xs text-slate-600 italic mt-2">
-                  <span className="font-semibold text-slate-700">Technician notes:</span> {job.notes}
-                </p>
-              )}
-            </div>
+          <div className="wp-panel p-6 space-y-3">
+            <h3 className="font-display text-[1.2rem] font-medium text-ink">Work description &amp; notes</h3>
+            <p className="text-[14px] text-ink-2 leading-relaxed">{job.description}</p>
+            {job.notes && (
+              <div className="pt-3 border-t border-rule text-[13px] text-ink-muted">
+                <span className="font-medium text-ink-2">Technician notes:</span> {job.notes}
+              </div>
+            )}
           </div>
         </div>
       </div>
 
-      {/* Confirmation Modals */}
       <ConfirmDialog
         isOpen={cancelDialogOpen}
         onClose={() => setCancelDialogOpen(false)}
         onConfirm={handleCancelJob}
-        title="Cancel Repair Job"
-        message={`Are you sure you want to cancel ${job.jobId}? All ${job.requiredParts?.reduce(
+        title="Cancel repair job"
+        message={`Cancel ${job.jobId}? All ${job.requiredParts?.reduce(
           (sum, p) => sum + (p.quantityReserved || 0),
           0
-        )} reserved parts will be immediately released back to available inventory.`}
-        confirmText="Cancel Job & Release Parts"
+        )} reserved units will be released back to available stock.`}
+        confirmText="Cancel & release parts"
         loading={actionLoading}
       />
 
@@ -473,9 +400,9 @@ export const RepairJobDetail = ({ jobId, onBack, onGeneratePO }) => {
         isOpen={completeDialogOpen}
         onClose={() => setCompleteDialogOpen(false)}
         onConfirm={handleCompleteJob}
-        title="Complete Repair Job & Issue Parts"
-        message={`Mark ${job.jobId} as Completed? This will permanently deduct the reserved parts from workshop inventory and record auditable ISSUED stock movements.`}
-        confirmText="Complete & Issue Stock"
+        title="Complete job & issue parts"
+        message={`Mark ${job.jobId} as Completed? Reserved parts will be permanently deducted and logged as issued movements.`}
+        confirmText="Complete & issue"
         confirmVariant="success"
         loading={actionLoading}
       />

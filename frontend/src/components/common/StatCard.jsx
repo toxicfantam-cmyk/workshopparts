@@ -4,53 +4,54 @@ export const StatCard = ({
   title,
   value,
   subtext,
-  icon: Icon,
-  trend,
-  trendPositive,
-  color = 'blue',
+  tone = 'default',
+  color,
   onClick,
+  index,
 }) => {
-  const colorMap = {
-    blue: 'bg-blue-50 text-blue-600 border-blue-100',
-    emerald: 'bg-emerald-50 text-emerald-600 border-emerald-100',
-    amber: 'bg-amber-50 text-amber-600 border-amber-100',
-    rose: 'bg-rose-50 text-rose-600 border-rose-100',
-    purple: 'bg-purple-50 text-purple-600 border-purple-100',
-    indigo: 'bg-indigo-50 text-indigo-600 border-indigo-100',
-  };
+  const effectiveTone =
+    tone !== 'default'
+      ? tone
+      : color === 'rose'
+      ? 'bad'
+      : color === 'amber'
+      ? 'warn'
+      : color === 'emerald'
+      ? 'ok'
+      : 'default';
 
-  const iconClasses = colorMap[color] || colorMap.blue;
+  const valueColor = {
+    default: 'text-ink',
+    bad: 'text-status-bad',
+    warn: 'text-status-warn',
+    ok: 'text-status-ok',
+    accent: 'text-accent',
+  }[effectiveTone] || 'text-ink';
 
   return (
-    <div
+    <button
+      type="button"
       onClick={onClick}
-      className={`bg-white rounded-xl border border-slate-200/80 p-5 shadow-xs hover:border-slate-300 transition-all duration-150 ${
-        onClick ? 'cursor-pointer hover:shadow-md' : ''
+      className={`group text-left w-full py-5 px-5 bg-transparent border-b border-rule sm:border-b-0 transition-colors duration-[150ms] ease-wp-out ${
+        onClick ? 'hover:bg-paper-2 cursor-pointer' : 'cursor-default'
       }`}
     >
-      <div className="flex items-center justify-between">
-        <span className="text-xs font-semibold tracking-wide uppercase text-slate-500">{title}</span>
-        {Icon && (
-          <div className={`p-2.5 rounded-xl border ${iconClasses}`}>
-            <Icon className="w-5 h-5" />
-          </div>
+      <div className="flex items-baseline justify-between gap-2">
+        <span className="text-[13px] font-medium text-ink-muted leading-snug">{title}</span>
+        {index && (
+          <span className="font-mono text-[11px] text-ink-subtle tabular-nums">{index}</span>
         )}
       </div>
 
-      <div className="mt-3 flex items-baseline gap-2">
-        <span className="text-2xl font-bold tracking-tight text-slate-900">{value}</span>
-        {trend && (
-          <span
-            className={`text-xs font-medium ${
-              trendPositive ? 'text-emerald-600' : 'text-rose-600'
-            }`}
-          >
-            {trend}
-          </span>
-        )}
+      <div
+        className={`mt-2.5 font-display text-[2rem] leading-[1.08] tracking-[-0.025em] font-medium tabular-nums ${valueColor}`}
+      >
+        {value}
       </div>
 
-      {subtext && <p className="mt-1 text-xs text-slate-500">{subtext}</p>}
-    </div>
+      {subtext && (
+        <p className="mt-2 text-[12.5px] text-ink-muted leading-snug">{subtext}</p>
+      )}
+    </button>
   );
 };
